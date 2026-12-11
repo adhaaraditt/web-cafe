@@ -11,65 +11,6 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    /**
-     * Show staff login page.
-     */
-    public function selectRole()
-    {
-        return view('backend.auth.login');
-    }
-
-    /**
-     * Redirect legacy role login URLs to the single staff login page.
-     */
-    public function showLoginForm(string $role)
-    {
-        return redirect()->route('select.role');
-    }
-
-    /**
-     * Process staff login and redirect by the user's role.
-     */
-    public function login(Request $request, ?string $role = null)
-    {
-        $request->validate([
-            'username' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $username = $request->input('username');
-        $user = User::whereIn('role', ['admin', 'kasir'])
-            ->where('is_aktif', true)
-            ->where(function ($q) use ($username) {
-                $q->where('nama', $username)->orWhere('email', $username);
-            })
-            ->first();
-
-        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
-            return back()
-                ->withInput($request->only('username'))
-                ->withErrors(['password' => 'Username/email atau password staff tidak valid.']);
-        }
-
-        Auth::login($user);
-
-        $user->update(['login_terakhir' => now()]);
-
-        if ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        }
-
-        if ($user->role === 'kasir') {
-            return redirect()->route('kasir.menu');
-        }
-
-        Auth::logout();
-
-        return back()
-            ->withInput($request->only('username'))
-            ->withErrors(['username' => 'Akun ini bukan akun staff admin atau kasir.']);
-    }
-
     public function customerLogin(Request $request)
     {
         $credentials = $request->validate([
@@ -77,9 +18,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])
-            ->where('role', 'pelanggan')
-            ->first();
+        $user = User::where('email', $credentials['email'])->first();
 
         if (! $user) {
             return redirect()->route('frontend.register')
@@ -90,12 +29,20 @@ class AuthController extends Controller
         if (! $user->is_aktif || ! Hash::check($credentials['password'], $user->password)) {
             return back()
                 ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Email atau kata sandi customer tidak valid.']);
+                ->withErrors(['email' => 'Email atau kata sandi tidak valid.']);
         }
 
         Auth::login($user, true);
 
         $user->update(['login_terakhir' => now()]);
+
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->role === 'kasir') {
+            return redirect()->route('kasir.menu');
+        }
 
         return redirect()->route('frontend.reservation');
     }
@@ -259,6 +206,14 @@ class AuthController extends Controller
         }
 
         Auth::login($user, true);
+
+        if ($user->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->role === 'kasir') {
+            return redirect()->route('kasir.menu');
+        }
 
         return redirect()->route('frontend.reservation');
     }

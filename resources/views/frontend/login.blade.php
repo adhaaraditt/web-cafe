@@ -135,8 +135,6 @@
                     href="{{ route('frontend.reservation') }}">Reservasi</a>
                 <a class="text-primary font-label-md text-label-md hover:opacity-80 transition-opacity"
                     href="{{ route('frontend.register') }}">Daftar</a>
-                <a class="border border-primary text-primary px-4 py-2 rounded-full font-label-md text-label-md hover:bg-primary hover:text-white transition-all"
-                    href="{{ route('select.role') }}">Masuk Staff</a>
             </nav>
         </div>
     </header>

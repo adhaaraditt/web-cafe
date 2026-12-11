@@ -67,12 +67,6 @@ Route::post('/profil', [AuthController::class, 'profileUpdate'])->middleware('au
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
 
-// Backend Auth (public — login page & submit for admin/kasir)
-Route::get('/backend', [AuthController::class, 'selectRole'])->name('select.role');
-Route::post('/backend', [AuthController::class, 'login'])->name('staff.login.submit');
-Route::get('/login/{role}', [AuthController::class, 'showLoginForm'])->name('login.role');
-Route::post('/login/{role}', [AuthController::class, 'login'])->name('login.role.submit');
-
 // Admin (wajib login & role admin)
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');

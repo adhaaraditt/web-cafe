@@ -232,7 +232,8 @@
             <li><a href="{{ route('admin.sales') }}" class="sidebar-link {{ request()->routeIs('admin.sales') ? 'active' : '' }}"><span class="icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>Laporan Penjualan</a></li>
 
             <li>
-                <form action="{{ route('select.role') }}" method="GET" style="display: block; width: 100%;">
+                <form action="{{ route('frontend.logout') }}" method="POST" style="display: block; width: 100%;">
+                    @csrf
                     <button type="submit" class="sidebar-link" style="background:none; border:none; cursor:pointer; width:100%; text-align:left; font-family:inherit; font-size: 14px; color: #fbeeea;">
                         <span class="icon"><i class="fa-solid fa-right-from-bracket"></i></span> Keluar
                     </button>
