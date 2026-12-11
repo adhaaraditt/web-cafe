@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('no_hp')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('role')->default('kasir');
+            $table->string('role')->default('pelanggan');
             $table->boolean('is_aktif')->default(true);
             $table->rememberToken();
             $table->timestamp('login_terakhir')->nullable();

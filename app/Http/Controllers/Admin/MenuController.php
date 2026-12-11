@@ -26,7 +26,7 @@ class MenuController extends Controller
             'name'        => ['required', 'string', 'max:255'],
             'category'    => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'image'       => ['nullable', 'image', 'max:2048'],
+            'image'       => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'price'       => ['required', 'integer', 'min:0'],
             'stock'       => ['required', 'integer', 'min:0'],
             'status'      => ['required', 'in:tersedia,habis,nonaktif'],
@@ -62,7 +62,7 @@ class MenuController extends Controller
             'name'        => ['required', 'string', 'max:255'],
             'category'    => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'image'       => ['nullable', 'image', 'max:2048'],
+            'image'       => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'price'       => ['required', 'integer', 'min:0'],
             'stock'       => ['required', 'integer', 'min:0'],
             'status'      => ['required', 'in:tersedia,habis,nonaktif'],
@@ -98,7 +98,7 @@ class MenuController extends Controller
     private function storeMenuImage(Request $request): string
     {
         $file = $request->file('image');
-        $filename = uniqid('menu_', true) . '.' . $file->getClientOriginalExtension();
+        $filename = uniqid('menu_', true) . '.' . $file->guessExtension();
 
         $file->storeAs('menu_images', $filename, 'public');
 

@@ -12,7 +12,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(UserSeeder::class);
         $this->call(TableSeeder::class);
 
         // Contoh data awal untuk menu & inventory

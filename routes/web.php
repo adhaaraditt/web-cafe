@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\ReservationController;
@@ -25,9 +26,12 @@ Route::get('/uploaded-menu-images/{filename}', function (string $filename) {
 
     $path = 'menu_images/' . basename($filename);
 
-    abort_unless(Storage::disk('public')->exists($path), 404);
+    /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+    $disk = Storage::disk('public');
 
-    return response()->file(Storage::disk('public')->path($path));
+    abort_unless($disk->exists($path), 404);
+
+    return response()->file($disk->path($path));
 })->where('filename', '[^/]+')->name('menu.uploaded_image');
 Route::get('/menu', [FrontendController::class, 'menu'])->name('frontend.menu');
 Route::get('/menu/detail', [FrontendController::class, 'menuDetailRedirect'])->name('frontend.detail');
@@ -35,20 +39,20 @@ Route::get('/menu/{menu}', [FrontendController::class, 'menuDetail'])->name('fro
 
 // Reservasi
 Route::get('/reservasi', [ReservationController::class, 'create'])->middleware('auth')->name('frontend.reservation');
-Route::post('/reservasi', [ReservationController::class, 'store'])->middleware('auth')->name('frontend.reservation.store');
-Route::post('/reservasi/notification', [ReservationController::class, 'notificationHandler'])->name('frontend.reservation.notification');
+Route::post('/reservasi', [ReservationController::class, 'store'])->middleware(['auth', 'verified.required'])->name('frontend.reservation.store');
+Route::post('/reservasi/notification', [ReservationController::class, 'notificationHandler'])->middleware('throttle:60,1')->name('frontend.reservation.notification');
 Route::post('/reservasi/{id}/batal', [ReservationController::class, 'cancel'])->middleware('auth')->name('frontend.reservation.cancel');
-Route::post('/reservasi/{id}/bayar-dp', [ReservationController::class, 'payDp'])->middleware('auth')->name('frontend.reservation.pay_dp');
-Route::post('/reservasi/{id}/confirm-payment', [ReservationController::class, 'confirmPayment'])->middleware('auth')->name('frontend.reservation.confirm_payment');
-Route::post('/reservasi/{id}/bayar-sisa', [ReservationController::class, 'payRemaining'])->middleware('auth')->name('frontend.reservation.pay_remaining');
+Route::post('/reservasi/{id}/bayar-dp', [ReservationController::class, 'payDp'])->middleware(['auth', 'throttle:10,1'])->name('frontend.reservation.pay_dp');
+Route::post('/reservasi/{id}/confirm-payment', [ReservationController::class, 'confirmPayment'])->middleware(['auth', 'throttle:10,1'])->name('frontend.reservation.confirm_payment');
+Route::post('/reservasi/{id}/bayar-sisa', [ReservationController::class, 'payRemaining'])->middleware(['auth', 'throttle:10,1'])->name('frontend.reservation.pay_remaining');
 Route::get('/reservasi/available-tables', [ReservationController::class, 'availableTables'])->middleware('auth')->name('frontend.reservation.available_tables');
 Route::get('/status', [ReservationController::class, 'status'])->middleware('auth')->name('frontend.status');
 
 // Keranjang & Checkout
 Route::get('/keranjang', [FrontendController::class, 'cart'])->name('frontend.cart');
-Route::post('/keranjang/checkout', [FrontendController::class, 'cartCheckout'])->middleware('auth')->name('frontend.cart.checkout');
-Route::get('/keranjang/selesai', [FrontendController::class, 'cartFinish'])->name('frontend.cart.finish');
-Route::post('/keranjang/notification', [FrontendController::class, 'cartNotification'])->name('frontend.cart.notification');
+Route::post('/keranjang/checkout', [FrontendController::class, 'cartCheckout'])->middleware(['auth', 'verified.required', 'throttle:10,1'])->name('frontend.cart.checkout');
+Route::get('/keranjang/selesai', [FrontendController::class, 'cartFinish'])->middleware('auth')->name('frontend.cart.finish');
+Route::post('/keranjang/notification', [FrontendController::class, 'cartNotification'])->middleware('throttle:60,1')->name('frontend.cart.notification');
 
 // Auth Frontend
 Route::get('/masuk', function () {
@@ -58,10 +62,21 @@ Route::post('/masuk', [AuthController::class, 'customerLogin'])->name('frontend.
 Route::get('/daftar', function () {
     return view('frontend.register');
 })->name('frontend.register');
-Route::post('/daftar', [AuthController::class, 'customerRegister'])->name('frontend.register.submit');
+Route::post('/daftar', [AuthController::class, 'customerRegister'])->middleware('throttle:10,1')->name('frontend.register.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('frontend.logout');
 Route::get('/profil', [AuthController::class, 'profileEdit'])->middleware('auth')->name('frontend.profile');
 Route::post('/profil', [AuthController::class, 'profileUpdate'])->middleware('auth')->name('frontend.profile.update');
+
+// Verifikasi email
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
 
 // Google OAuth
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');

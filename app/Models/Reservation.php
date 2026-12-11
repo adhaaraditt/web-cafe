@@ -47,7 +47,6 @@ class Reservation extends Model
     {
         static::saved(function ($reservation) {
             if (is_array($reservation->item_pesanan)) {
-                // Delete existing details for sync
                 $reservation->details()->delete();
 
                 foreach ($reservation->item_pesanan as $item) {

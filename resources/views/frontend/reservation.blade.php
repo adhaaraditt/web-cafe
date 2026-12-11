@@ -343,7 +343,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Table availability check
     const tableSelect = document.getElementById('table_number');
     const tableStatusMsg = document.getElementById('table-status-msg');
     const dateInput = document.getElementById('date');

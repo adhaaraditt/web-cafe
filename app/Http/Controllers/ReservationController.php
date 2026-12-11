@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BusinessException;
 use App\Models\Menu;
 use App\Models\Reservation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Midtrans\Config as MidtransConfig;
 use Midtrans\Snap;
@@ -71,18 +73,29 @@ class ReservationController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
             'order_items' => ['nullable', 'array'],
             'order_items.*.id' => ['required', 'integer', 'exists:menu,id'],
-            'order_items.*.name' => ['required', 'string'],
             'order_items.*.qty' => ['required', 'integer', 'min:1'],
-            'order_items.*.price' => ['required', 'integer', 'min:0'],
         ]);
 
         $totalAmount = 0;
-        $orderItems = $data['order_items'] ?? [];
-        foreach ($orderItems as &$item) {
-            $item['subtotal'] = $item['qty'] * $item['price'];
-            $totalAmount += $item['subtotal'];
+        $orderItems = [];
+        foreach ($data['order_items'] ?? [] as $item) {
+            $menu = Menu::findOrFail($item['id']);
+            if ($menu->stok < $item['qty']) {
+                return redirect()->back()->withInput()->withErrors([
+                    'stock' => "Stok {$menu->nama_menu} tidak mencukupi. Sisa: {$menu->stok}."
+                ]);
+            }
+
+            $subtotal = (int) $menu->harga * (int) $item['qty'];
+            $orderItems[] = [
+                'id' => (int) $item['id'],
+                'name' => $menu->nama_menu,
+                'qty' => (int) $item['qty'],
+                'price' => (int) $menu->harga,
+                'subtotal' => $subtotal,
+            ];
+            $totalAmount += $subtotal;
         }
-        unset($item);
 
         $pajakRate = (float) '10';
         $serviceRate = (float) '5';
@@ -92,15 +105,6 @@ class ReservationController extends Controller
 
         $dpAmount = (int) round($grandTotal * 50 / 100);
         $remainingAmount = $grandTotal - $dpAmount;
-
-        foreach ($orderItems as $item) {
-            $menu = Menu::findOrFail($item['id']);
-            if ($menu->stok < $item['qty']) {
-                return redirect()->back()->withInput()->withErrors([
-                    'stock' => "Stok {$menu->nama_menu} tidak mencukupi. Sisa: {$menu->stok}."
-                ]);
-            }
-        }
 
         try {
             $reservation = DB::transaction(function () use ($data, $orderItems, $grandTotal, $dpAmount, $remainingAmount, $user) {
@@ -112,12 +116,17 @@ class ReservationController extends Controller
                     ->exists();
 
                 if ($isTaken) {
-                    throw new \Exception('Maaf, meja yang dipilih sudah dipesan. Silakan pilih meja lain.');
+                    throw new BusinessException('Maaf, meja yang dipilih sudah dipesan. Silakan pilih meja lain.');
                 }
 
                 foreach ($orderItems as $item) {
-                    Menu::where('id', $item['id'])->where('stok', '>=', $item['qty'])
+                    $affected = Menu::where('id', $item['id'])
+                        ->where('stok', '>=', $item['qty'])
                         ->decrement('stok', $item['qty']);
+
+                    if ($affected === 0) {
+                        throw new BusinessException("Stok {$item['name']} tidak mencukupi.");
+                    }
                 }
 
                 return Reservation::create([
@@ -140,8 +149,14 @@ class ReservationController extends Controller
                     'status_reservasi' => 'pending',
                 ]);
             });
-        } catch (\Exception $e) {
-            return redirect()->back()->withInput()->withErrors(['table_number' => $e->getMessage()]);
+        } catch (BusinessException $e) {
+            return redirect()->back()->withInput()->withErrors(['reservation' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            Log::error('Reservation store failed: ' . $e->getMessage());
+
+            return redirect()->back()->withInput()->withErrors([
+                'reservation' => 'Reservasi gagal diproses. Silakan coba lagi.',
+            ]);
         }
 
         if ($dpAmount > 0) {
@@ -244,6 +259,8 @@ class ReservationController extends Controller
     {
         $reservation = Reservation::findOrFail($id);
 
+        abort_unless((int) $reservation->user_id === (int) auth()->id(), 403);
+
         if ($reservation->status_dp !== 'unpaid') {
             return response()->json(['error' => 'DP sudah dibayar atau lunas.'], 400);
         }
@@ -289,7 +306,7 @@ class ReservationController extends Controller
             $snapResponse = Snap::createTransaction($params);
             return response()->json(['snap_token' => $snapResponse->token, 'order_id' => $orderId]);
         } catch (\Exception $e) {
-            \Log::error('Midtrans DP payment error: ' . $e->getMessage(), [
+            Log::error('Midtrans DP payment error: ' . $e->getMessage(), [
                 'reservation_id' => $reservation->id,
                 'order_id' => $orderId,
             ]);
@@ -304,43 +321,72 @@ class ReservationController extends Controller
     public function confirmPayment(Request $request, int $id)
     {
         $reservation = Reservation::findOrFail($id);
-        $type = $request->input('type'); // 'dp' or 'remaining'
-        $orderId = $request->input('order_id');
 
-        if (!$orderId) {
-            return response()->json(['error' => 'Order ID tidak ditemukan.'], 400);
+        abort_unless((int) $reservation->user_id === (int) auth()->id(), 403);
+
+        $type = $request->input('type');
+        $orderId = (string) $request->input('order_id');
+
+        if (!in_array($type, ['dp', 'remaining'], true) || $orderId === '') {
+            return response()->json(['error' => 'Permintaan tidak valid.'], 400);
         }
+
+        $expectedPrefix = $reservation->kode_reservasi . ($type === 'dp' ? '-DP' : '-LUNAS');
+        if (!str_starts_with($orderId, $expectedPrefix)) {
+            return response()->json(['error' => 'Order ID tidak cocok dengan reservasi.'], 400);
+        }
+
+        $expectedAmount = $type === 'dp'
+            ? (int) $reservation->jumlah_dp
+            : (int) $reservation->sisa_pembayaran;
 
         $this->setupMidtrans();
 
         try {
             $status = \Midtrans\Transaction::status($orderId);
             $transactionStatus = $status->transaction_status ?? '';
+            $fraudStatus = $status->fraud_status ?? 'accept';
+            $grossAmount = (int) round((float) ($status->gross_amount ?? 0));
 
-            if (in_array($transactionStatus, ['settlement', 'capture'])) {
+            $isPaid = $transactionStatus === 'settlement'
+                || ($transactionStatus === 'capture' && $fraudStatus === 'accept');
+
+            if ($isPaid && $grossAmount !== $expectedAmount) {
+                Log::warning('Midtrans amount mismatch', [
+                    'reservation_id' => $reservation->id,
+                    'order_id' => $orderId,
+                    'expected' => $expectedAmount,
+                    'actual' => $grossAmount,
+                ]);
+
+                return response()->json(['error' => 'Nominal pembayaran tidak sesuai.'], 400);
+            }
+
+            if ($isPaid) {
                 if ($type === 'dp') {
                     $reservation->update([
                         'status_dp' => 'paid',
                         'status_reservasi' => 'confirmed',
                     ]);
-                } elseif ($type === 'remaining') {
+                } else {
                     $reservation->update(['status_dp' => 'lunas']);
                 }
+
                 return response()->json(['success' => true, 'status' => $transactionStatus]);
             }
 
-            // If pending, cancelled, or expired, do not update status in DB
             return response()->json(['success' => false, 'status' => $transactionStatus], 400);
         } catch (\Exception $e) {
-            \Log::warning('Midtrans status check failed for order_id ' . $orderId . ': ' . $e->getMessage());
-            // Do not update the status in the DB on failure or non-existent transaction
-            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+            Log::warning('Midtrans status check failed for order_id ' . $orderId . ': ' . $e->getMessage());
+            return response()->json(['success' => false, 'error' => 'Gagal memverifikasi pembayaran. Silakan coba lagi.'], 500);
         }
     }
 
     public function payRemaining(Request $request, int $id)
     {
         $reservation = Reservation::findOrFail($id);
+
+        abort_unless((int) $reservation->user_id === (int) auth()->id(), 403);
 
         if ($reservation->status_dp !== 'paid') {
             return response()->json(['error' => 'DP belum dibayar.'], 400);
@@ -445,19 +491,23 @@ class ReservationController extends Controller
             $updateData['status_dp'] = $data['dp_status'];
         }
 
-        // If status is updated to completed, automatically mark status_dp as lunas if not already
         if (isset($updateData['status_reservasi']) && $updateData['status_reservasi'] === 'completed') {
             $updateData['status_dp'] = 'lunas';
         }
 
-        // If status_dp is updated to lunas, update remaining_amount to 0
         if (isset($updateData['status_dp']) && $updateData['status_dp'] === 'lunas') {
             if ($reservation->status_reservasi === 'pending') {
                 $updateData['status_reservasi'] = 'confirmed';
             }
         }
 
+        $canRestoreStock = in_array($reservation->status_reservasi, ['pending', 'confirmed'], true);
+
         $reservation->update($updateData);
+
+        if ($canRestoreStock && ($updateData['status_reservasi'] ?? null) === 'cancelled') {
+            $this->restoreReservationStock($reservation);
+        }
 
         return redirect()->back()->with('success', 'Status reservasi berhasil diperbarui.');
     }
@@ -471,9 +521,6 @@ class ReservationController extends Controller
         $status = $notification->transaction_status;
         $orderId = $notification->order_id;
 
-        // Detect transaction type: order_id formats are:
-        // DP: RSV-xxx-DP or RSV-xxx-DP-{timestamp}
-        // LUNAS: RSV-xxx-LUNAS or RSV-xxx-LUNAS-{timestamp}
         $isDp = (bool) preg_match('/-DP(-\d+)?$/', $orderId);
         $isLunas = (bool) preg_match('/-LUNAS(-\d+)?$/', $orderId);
 
@@ -485,6 +532,8 @@ class ReservationController extends Controller
         if (!$reservation) {
             return response('OK', 200);
         }
+
+        $canRestoreStock = in_array($reservation->status_reservasi, ['pending', 'confirmed'], true);
 
         if ($isDp) {
             if ($status === 'settlement' || $status === 'capture') {
@@ -507,6 +556,10 @@ class ReservationController extends Controller
             }
         }
 
+        if ($canRestoreStock && $reservation->status_reservasi === 'cancelled') {
+            $this->restoreReservationStock($reservation);
+        }
+
         return response('OK', 200);
     }
 
@@ -521,6 +574,8 @@ class ReservationController extends Controller
     public function cancel(int $id)
     {
         $reservation = Reservation::findOrFail($id);
+
+        abort_unless((int) $reservation->user_id === (int) auth()->id(), 403);
 
         if ($reservation->status_reservasi === 'cancelled') {
             return redirect()->back()->with('info', 'Reservasi sudah dibatalkan sebelumnya.');
@@ -541,11 +596,24 @@ class ReservationController extends Controller
 
         $reservation->update($update);
 
+        $this->restoreReservationStock($reservation);
+
         $message = $update['biaya_pembatalan'] ?? false
             ? 'Reservasi berhasil dibatalkan. Dikenakan charge Rp 50.000 karena pembatalan kurang dari 3 hari sebelum reservasi.'
             : 'Reservasi berhasil dibatalkan.';
 
         return redirect()->back()->with('success', $message);
+    }
+
+    private function restoreReservationStock(Reservation $reservation): void
+    {
+        foreach ($reservation->item_pesanan ?? [] as $item) {
+            if (!isset($item['id'], $item['qty'])) {
+                continue;
+            }
+
+            Menu::where('id', $item['id'])->increment('stok', (int) $item['qty']);
+        }
     }
 
     private function makeReservationCode(): string

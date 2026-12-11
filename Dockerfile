@@ -1,4 +1,7 @@
-FROM php:8.2-apache
+FROM php:8.3-apache
+
+ENV APP_ENV=production
+ENV APP_DEBUG=false
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
@@ -84,9 +87,10 @@ RUN echo '#!/bin/bash\n\
     sed -i "s/Listen 80/Listen ${PORT:-8080}/" /etc/apache2/ports.conf\n\
     sed -i "s/:80/:${PORT:-8080}/" /etc/apache2/sites-available/000-default.conf\n\
     \n\
-    # Run migrations and seed\n\
+    # Run migrations and cache config\n\
     php artisan migrate --force || true\n\
-    php artisan db:seed --force || true\n\
+    php artisan config:cache || true\n\
+    php artisan view:cache || true\n\
     \n\
     # Start Apache\n\
     exec apache2-foreground' > /usr/local/bin/start.sh \

@@ -11,11 +11,9 @@
         $from = request('from', today()->subDays(30)->toDateString());
         $to = request('to', today()->toDateString());
 
-        // Ambil penjualan dari Sale (order kasir + cart frontend)
         $salesQuery = Sale::whereDate('created_at', '>=', $from)
             ->whereDate('created_at', '<=', $to);
 
-        // Ambil penjualan dari Reservation yang sudah confirmed/completed
         $reservationsQuery = Reservation::whereIn('status', ['confirmed', 'completed'])
             ->whereDate('reservation_date', '>=', $from)
             ->whereDate('reservation_date', '<=', $to);

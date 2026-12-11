@@ -129,7 +129,6 @@
         Chart.defaults.color = '#45483f';
         Chart.defaults.font.family = "'Poppins', sans-serif";
 
-        // Weekly bar chart
         new Chart(document.getElementById('weeklyChart'), {
             type: 'bar',
             data: {
@@ -162,7 +161,6 @@
             }
         });
 
-        // Monthly line chart
         new Chart(document.getElementById('monthlyChart'), {
             type: 'line',
             data: {

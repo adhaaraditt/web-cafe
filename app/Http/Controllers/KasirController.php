@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BusinessException;
 use App\Models\Menu;
 use App\Models\Reservation;
 use App\Models\Sale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class KasirController extends Controller
 {
@@ -106,35 +109,61 @@ class KasirController extends Controller
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.name' => ['required', 'string'],
+            'items.*.id' => ['required', 'integer', 'exists:menu,id'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
-            'items.*.price' => ['required', 'integer', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
-            'total' => ['required', 'integer', 'min:0'],
             'payment_method' => ['nullable', 'string'],
             'customer_name' => ['nullable', 'string', 'max:255'],
             'amount_paid' => ['nullable', 'integer', 'min:0'],
-            'change' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        foreach ($data['items'] as $it) {
-            $menu = Menu::where('nama_menu', $it['name'])->first();
-            if ($menu) {
-                $menu->decrement('stok', $it['qty']);
-            }
+        try {
+            $sale = DB::transaction(function () use ($data) {
+                $items = [];
+                $total = 0;
+
+                foreach ($data['items'] as $item) {
+                    $menu = Menu::findOrFail($item['id']);
+
+                    $affected = Menu::whereKey($menu->getKey())
+                        ->where('stok', '>=', $item['qty'])
+                        ->decrement('stok', $item['qty']);
+
+                    if ($affected === 0) {
+                        throw new BusinessException("Stok {$menu->nama_menu} tidak mencukupi.");
+                    }
+
+                    $items[] = [
+                        'id' => (int) $item['id'],
+                        'name' => $menu->nama_menu,
+                        'qty' => (int) $item['qty'],
+                        'price' => (int) $menu->harga,
+                        'notes' => $item['notes'] ?? null,
+                    ];
+                    $total += $menu->harga * $item['qty'];
+                }
+
+                $amountPaid = (int) ($data['amount_paid'] ?? 0);
+
+                return Sale::create([
+                    'user_id' => auth()->id(),
+                    'daftar_item' => $items,
+                    'total' => $total,
+                    'metode_pembayaran' => $data['payment_method'] ?? null,
+                    'nama_pelanggan' => $data['customer_name'] ?? null,
+                    'jumlah_bayar' => $amountPaid,
+                    'kembalian' => max($amountPaid - $total, 0),
+                ]);
+            });
+        } catch (BusinessException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        } catch (\Throwable $e) {
+            Log::error('Kasir checkout failed: ' . $e->getMessage());
+
+            return response()->json(['error' => 'Checkout gagal diproses. Silakan coba lagi.'], 500);
         }
 
-        $sale = Sale::create([
-            'user_id' => auth()->id(),
-            'daftar_item' => $data['items'],
-            'total' => $data['total'],
-            'metode_pembayaran' => $data['payment_method'] ?? null,
-            'nama_pelanggan' => $data['customer_name'] ?? null,
-            'jumlah_bayar' => $data['amount_paid'] ?? 0,
-            'kembalian' => $data['change'] ?? 0,
-        ]);
-
-        return response()->json(['ok' => true, 'sale_id' => $sale->id]);
+        return response()->json(['ok' => true, 'sale_id' => $sale->id, 'total' => $sale->total]);
     }
 
     public function midtransPay(Request $request)
@@ -205,7 +234,8 @@ class KasirController extends Controller
             }
             return response()->json(['ok' => false, 'status' => $txStatus]);
         } catch (\Exception $e) {
-            return response()->json(['ok' => false, 'error' => $e->getMessage()], 500);
+            Log::warning('Midtrans status check failed for sale ' . $sale->id . ': ' . $e->getMessage());
+            return response()->json(['ok' => false, 'error' => 'Gagal memverifikasi pembayaran.'], 500);
         }
     }
 

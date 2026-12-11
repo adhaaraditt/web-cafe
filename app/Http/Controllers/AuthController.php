@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -18,21 +21,33 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
+        $throttleKey = Str::lower($credentials['email']) . '|' . $request->ip();
 
-        if (! $user) {
-            return redirect()->route('frontend.register')
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            Audit::log('auth.login.throttled', ['email' => $credentials['email']]);
+
+            return back()
                 ->withInput($request->only('email'))
-                ->with('info', 'Email belum terdaftar. Silakan daftar terlebih dahulu.');
+                ->withErrors(['email' => 'Terlalu banyak percobaan. Coba lagi dalam ' . RateLimiter::availableIn($throttleKey) . ' detik.']);
         }
 
-        if (! $user->is_aktif || ! Hash::check($credentials['password'], $user->password)) {
+        RateLimiter::hit($throttleKey, 60);
+
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (! $user || ! $user->is_aktif || ! Hash::check($credentials['password'], $user->password)) {
+            Audit::log('auth.login.failed', ['email' => $credentials['email']]);
+
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['email' => 'Email atau kata sandi tidak valid.']);
         }
 
         Auth::login($user, true);
+
+        RateLimiter::clear($throttleKey);
+
+        Audit::log('auth.login.success', ['email' => $user->email, 'role' => $user->role]);
 
         $user->update(['login_terakhir' => now()]);
 
@@ -67,6 +82,20 @@ class AuthController extends Controller
         ]);
 
         Auth::login($user, true);
+
+        $sent = true;
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            $sent = false;
+            Log::warning('Email verifikasi gagal dikirim untuk user ' . $user->id . ': ' . $e->getMessage());
+        }
+
+        if ($sent && config('security.require_verified_email')) {
+            return redirect()->route('verification.notice')
+                ->with('success', 'Akun berhasil dibuat. Silakan verifikasi email Anda.');
+        }
 
         return redirect()->route('frontend.reservation');
     }
@@ -179,19 +208,23 @@ class AuthController extends Controller
 
         $googleUser = $googleUserResponse->json();
 
-        $user = User::where('google_id', $googleUser['sub'])
-            ->orWhere('email', $googleUser['email'])
-            ->first();
+        if (! ($googleUser['email_verified'] ?? false)) {
+            return redirect()->route('login')
+                ->withErrors(['google' => 'Email Google belum terverifikasi.']);
+        }
 
-        if ($user) {
-            $user->update([
-                'google_id' => $googleUser['sub'],
-                'avatar' => $googleUser['picture'] ?? $user->avatar,
-                'email_verified_at' => now(),
-                'is_aktif' => true,
-                'login_terakhir' => now(),
-            ]);
-        } else {
+        $user = User::where('google_id', $googleUser['sub'])->first();
+
+        if (! $user) {
+            $existing = User::where('email', $googleUser['email'])->first();
+
+            if ($existing) {
+                Audit::log('auth.google.rejected', ['email' => $googleUser['email'], 'reason' => 'email_taken']);
+
+                return redirect()->route('login')
+                    ->withErrors(['google' => 'Email ini sudah terdaftar. Masuk dengan kata sandi.']);
+            }
+
             $user = User::create([
                 'nama' => $googleUser['name'] ?? Str::before($googleUser['email'], '@'),
                 'email' => $googleUser['email'],
@@ -205,7 +238,22 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! $user->is_aktif) {
+            Audit::log('auth.google.rejected', ['email' => $user->email, 'reason' => 'inactive']);
+
+            return redirect()->route('login')
+                ->withErrors(['google' => 'Akun dinonaktifkan. Hubungi admin.']);
+        }
+
+        $user->update([
+            'google_id' => $googleUser['sub'],
+            'avatar' => $googleUser['picture'] ?? $user->avatar,
+            'login_terakhir' => now(),
+        ]);
+
         Auth::login($user, true);
+
+        Audit::log('auth.google.success', ['email' => $user->email, 'role' => $user->role]);
 
         if ($user->role === 'admin') {
             return redirect()->route('admin.dashboard');

@@ -10,8 +10,12 @@ node_modules
 .fleet
 .idea
 .vscode
+.env
 .env.backup
 .env.production
+vendor
+storage
+bootstrap/cache
 Homestead.json
 Homestead.yaml
 npm-debug.log

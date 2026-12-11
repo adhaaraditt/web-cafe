@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\BusinessException;
 use App\Models\Menu;
 use App\Models\Sale;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class FrontendController extends Controller
 {
@@ -113,41 +116,71 @@ class FrontendController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer', 'exists:menu,id'],
-            'items.*.name' => ['required', 'string'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
-            'items.*.price' => ['required', 'integer', 'min:0'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $total = 0;
-        foreach ($data['items'] as $item) {
-            $menu = Menu::findOrFail($item['id']);
-            if ($menu->stok < $item['qty']) {
-                return back()->with('error', "Stok {$menu->nama_menu} tidak mencukupi. Sisa: {$menu->stok}.");
-            }
-            $menu->decrement('stok', $item['qty']);
-            $total += $item['price'] * $item['qty'];
+        try {
+            $checkout = DB::transaction(function () use ($data) {
+                $items = [];
+                $total = 0;
+
+                foreach ($data['items'] as $item) {
+                    $menu = Menu::findOrFail($item['id']);
+
+                    $affected = Menu::whereKey($menu->getKey())
+                        ->where('stok', '>=', $item['qty'])
+                        ->decrement('stok', $item['qty']);
+
+                    if ($affected === 0) {
+                        throw new BusinessException("Stok {$menu->nama_menu} tidak mencukupi.");
+                    }
+
+                    $items[] = [
+                        'id' => (int) $item['id'],
+                        'name' => $menu->nama_menu,
+                        'qty' => (int) $item['qty'],
+                        'price' => (int) $menu->harga,
+                        'notes' => $item['notes'] ?? null,
+                    ];
+                    $total += $menu->harga * $item['qty'];
+                }
+
+                $pajakRate = 10.0;
+                $serviceRate = 5.0;
+                $pajak = (int) round($total * $pajakRate / 100);
+                $serviceFee = (int) round($total * $serviceRate / 100);
+
+                $sale = Sale::create([
+                    'user_id' => auth()->id(),
+                    'kode' => Sale::generateCode(),
+                    'daftar_item' => $items,
+                    'total' => $total + $pajak + $serviceFee,
+                    'metode_pembayaran' => 'midtrans',
+                    'status_pembayaran' => 'pending',
+                ]);
+
+                return compact('sale', 'items', 'pajak', 'serviceFee', 'pajakRate', 'serviceRate');
+            });
+        } catch (BusinessException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            Log::error('Cart checkout failed: ' . $e->getMessage());
+
+            return back()->with('error', 'Checkout gagal diproses. Silakan coba lagi.');
         }
 
-        $pajakRate = (float) '10';
-        $serviceRate = (float) '5';
-        $pajak = round($total * $pajakRate / 100);
-        $serviceFee = round($total * $serviceRate / 100);
-        $grandTotal = $total + $pajak + $serviceFee;
-
-        $sale = Sale::create([
-            'user_id' => auth()->id(),
-            'kode' => Sale::generateCode(),
-            'daftar_item' => $data['items'],
-            'total' => $grandTotal,
-            'metode_pembayaran' => 'midtrans',
-            'status_pembayaran' => 'pending',
-        ]);
+        $sale = $checkout['sale'];
+        $items = $checkout['items'];
+        $pajak = $checkout['pajak'];
+        $serviceFee = $checkout['serviceFee'];
+        $pajakRate = $checkout['pajakRate'];
+        $serviceRate = $checkout['serviceRate'];
 
         $this->setupMidtrans();
 
         $itemDetails = [];
-        foreach ($data['items'] as $item) {
+        foreach ($items as $item) {
             $itemDetails[] = [
                 'id' => (string) $item['id'],
                 'price' => $item['price'],
@@ -165,7 +198,7 @@ class FrontendController extends Controller
         $params = [
             'transaction_details' => [
                 'order_id' => $sale->kode,
-                'gross_amount' => $grandTotal,
+                'gross_amount' => $sale->total,
             ],
             'item_details' => $itemDetails,
             'callbacks' => [
@@ -177,6 +210,9 @@ class FrontendController extends Controller
             $snapResponse = \Midtrans\Snap::createTransaction($params);
             return redirect()->away($snapResponse->redirect_url);
         } catch (\Exception $e) {
+            $this->restoreSaleStock($sale);
+            $sale->update(['status_pembayaran' => 'cancel']);
+
             return redirect()->route('frontend.cart')
                 ->with('error', 'Pembayaran gagal diproses. Silakan coba lagi.');
         }
@@ -185,15 +221,17 @@ class FrontendController extends Controller
     public function cartFinish(Request $request)
     {
         $orderId = $request->query('order_id');
-        $transactionStatus = $request->query('transaction_status');
 
-        $sale = $orderId ? Sale::where('kode', $orderId)->first() : null;
+        $sale = $orderId
+            ? Sale::where('kode', $orderId)->where('user_id', auth()->id())->first()
+            : null;
 
-        if ($sale && $sale->status_pembayaran === 'pending' && in_array($transactionStatus, ['settlement', 'capture'])) {
-            $sale->update(['status_pembayaran' => 'settlement']);
+        if (!$sale) {
+            return redirect()->route('frontend.cart')
+                ->with('error', 'Pesanan tidak ditemukan.');
         }
 
-        if ($sale && $sale->status_pembayaran === 'pending') {
+        if ($sale->status_pembayaran === 'pending') {
             try {
                 $this->setupMidtrans();
                 $status = \Midtrans\Transaction::status($sale->kode);
@@ -202,6 +240,7 @@ class FrontendController extends Controller
                     $sale->update(['status_pembayaran' => 'settlement']);
                 }
             } catch (\Exception $e) {
+                Log::warning('Midtrans status check failed for sale ' . $sale->id . ': ' . $e->getMessage());
             }
         }
 
@@ -234,9 +273,26 @@ class FrontendController extends Controller
         ];
 
         $newStatus = $statusMap[$status] ?? 'pending';
+
+        if ($sale->status_pembayaran === 'pending'
+            && in_array($newStatus, ['deny', 'cancel', 'expire'], true)) {
+            $this->restoreSaleStock($sale);
+        }
+
         $sale->update(['status_pembayaran' => $newStatus]);
 
         return response('OK', 200);
+    }
+
+    private function restoreSaleStock(Sale $sale): void
+    {
+        foreach ($sale->daftar_item ?? [] as $item) {
+            if (!isset($item['id'], $item['qty'])) {
+                continue;
+            }
+
+            Menu::whereKey($item['id'])->increment('stok', (int) $item['qty']);
+        }
     }
 
     protected function setupMidtrans(): void

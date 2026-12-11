@@ -146,9 +146,9 @@ class CustomerController extends Controller
 
             foreach ($customers as $customer) {
                 fputcsv($handle, [
-                    $customer->nama,
-                    $customer->email,
-                    $customer->no_hp,
+                    Csv::safe($customer->nama),
+                    Csv::safe($customer->email),
+                    Csv::safe($customer->no_hp),
                     $customer->is_aktif ? 'Aktif' : 'Nonaktif',
                     optional($customer->created_at)->format('Y-m-d H:i:s'),
                     optional($customer->login_terakhir)->format('Y-m-d H:i:s'),

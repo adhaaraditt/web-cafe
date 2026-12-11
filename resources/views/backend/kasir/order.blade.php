@@ -433,7 +433,7 @@
             <button class="menu-btn-item" 
                 data-name="{{ strtolower($m->name) }}" 
                 data-category="{{ $m->category }}"
-                onclick="addToCart('{{ $m->name }}', '{{ $priceStr }}')">
+                onclick="addToCart({{ $m->id }}, '{{ $m->name }}', '{{ $priceStr }}')">
                 <span class="menu-item-name">{{ $m->name }}</span>
                 <span class="menu-item-price">{{ $priceStr }}</span>
             </button>
@@ -595,12 +595,10 @@
     </div>
 </div>
     <script>
-        // --- Order Logic ---
         let cart = [];
         const serviceFee = 5000;
         let currentGrandTotal = 0;
 
-        // Initialize
         renderCart();
 
         function parsePrice(priceStr) {
@@ -611,13 +609,13 @@
             return 'Rp' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         }
 
-        function addToCart(name, priceStr) {
+        function addToCart(id, name, priceStr) {
             const price = parsePrice(priceStr);
-            const existing = cart.find(item => item.name === name);
+            const existing = cart.find(item => item.id === id);
             if (existing) {
                 existing.qty++;
             } else {
-                cart.push({ name: name, price: price, qty: 1, notes: '' });
+                cart.push({ id: id, name: name, price: price, qty: 1, notes: '' });
             }
             renderCart();
         }
@@ -715,7 +713,6 @@
         }
 
 
-        // --- Payment Modal Logic ---
         const modal = document.getElementById('paymentModal');
         const strukModal = document.getElementById('strukModal');
         const btnCancelPay = document.getElementById('btnCancelPay');
@@ -743,10 +740,8 @@
             modal.style.display = 'flex';
             document.getElementById('modalTotal').textContent = formatIDR(currentGrandTotal);
             
-            // Reset to Cash by default
             selectPaymentMethod('Cash');
             
-            // Default pay amount to total
             payAmount = currentGrandTotal;
             document.getElementById('customAmountInput').value = formatIDR(payAmount).replace('Rp', '');
             updateChange();
@@ -755,13 +750,11 @@
         function selectPaymentMethod(method) {
             selectedMethod = method;
             
-            // Update buttons UI
             methodButtons.forEach(b => {
                 if(b.dataset.method === method) b.classList.add('active');
                 else b.classList.remove('active');
             });
 
-            // Toggle Sections
             if (method === 'Cash') {
                 cashSection.style.display = 'block';
             } else {
@@ -774,30 +767,23 @@
         });
 
         btnProcessPay.addEventListener('click', () => {
-            // Validate only if Cash
             if (selectedMethod === 'Cash' && payAmount < currentGrandTotal) {
                 alert('Uang pembayaran kurang!');
                 return;
             }
             
             const customerName = document.getElementById('customerNameInput').value.trim() || 'Umum';
-            const changeAmount = selectedMethod === 'Cash' ? Math.max(payAmount - currentGrandTotal, 0) : 0;
-            
-            // Prepare payload
+
             const payload = {
-                items: cart.map(it => ({ name: it.name, qty: it.qty, price: it.price, notes: it.notes || '' })),
-                total: currentGrandTotal,
+                items: cart.map(it => ({ id: it.id, qty: it.qty, notes: it.notes || '' })),
                 payment_method: selectedMethod,
                 customer_name: customerName,
-                amount_paid: selectedMethod === 'Cash' ? payAmount : 0,
-                change: changeAmount
+                amount_paid: selectedMethod === 'Cash' ? payAmount : 0
             };
 
-            // Close payment modal
             modal.style.display = 'none';
 
             if (selectedMethod === 'Cash') {
-                // Cash flow: save and show receipt directly
                 fetch('{{ route("kasir.order.checkout") }}', {
                     method: 'POST',
                     headers: {
@@ -815,7 +801,6 @@
                     showStruk();
                 });
             } else {
-                // Non-cash flow: save sale first, then Midtrans Snap
                 fetch('{{ route("kasir.order.checkout") }}', {
                     method: 'POST',
                     headers: {
@@ -827,7 +812,6 @@
                 .then(r => r.ok ? r.json() : Promise.reject())
                 .then(data => {
                     const saleId = data.sale_id;
-                    // Get Midtrans snap token
                     return fetch('{{ route("kasir.order.midtrans_pay") }}', {
                         method: 'POST',
                         headers: {
@@ -897,18 +881,15 @@
         }
 
         function showStruk() {
-            // Generate Invoice No
             const date = new Date();
             const invNo = 'INV-' + date.getFullYear() + '-' + (date.getMonth()+1).toString().padStart(2,'0') + date.getDate().toString().padStart(2,'0') + '-' + Math.floor(Math.random()*1000).toString().padStart(4,'0');
             
             const customerName = document.getElementById('customerNameInput').value.trim() || 'Umum';
             
-            // Populate Data
             document.getElementById('strukInv').textContent = invNo;
             document.getElementById('strukCust').textContent = customerName;
             document.getElementById('strukDate').textContent = date.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
             
-            // Items
             const itemsContainer = document.getElementById('strukItems');
             itemsContainer.innerHTML = '';
             cart.forEach(item => {
@@ -922,7 +903,6 @@
                 itemsContainer.innerHTML += html;
             });
             
-            // Totals
             const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
             const discountInput = document.getElementById('discountInput').value;
             const taxInput = document.getElementById('taxInput').value;
@@ -969,7 +949,6 @@
             selectPaymentMethod(b.dataset.method);
         }));
 
-        // --- Menu Filtering Logic ---
         let currentOrderCategory = 'Semua';
 
         function filterOrderCategory(category, btn) {

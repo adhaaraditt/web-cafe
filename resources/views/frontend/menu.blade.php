@@ -158,7 +158,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Initialize banner state
     updateFloatingBanner();
 
     document.addEventListener('click', function (e) {
@@ -177,12 +176,10 @@ document.addEventListener('DOMContentLoaded', function () {
         else { cart.push({ id: id, name: name, price: price, image: image, qty: 1, notes: '' }); }
         localStorage.setItem('pos_cart', JSON.stringify(cart));
         
-        // Sync badge globally
         if (typeof updateCartBadge === 'function') {
             updateCartBadge();
         }
 
-        // Show floating banner instead of redirecting
         updateFloatingBanner();
     });
 });

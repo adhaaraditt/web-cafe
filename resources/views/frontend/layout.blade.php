@@ -234,7 +234,6 @@
         @yield('content')
 
         <script>
-                // Helper functions for cart
                 function getCart() {
                         return JSON.parse(localStorage.getItem('pos_cart') || '[]');
                 }
@@ -258,7 +257,6 @@
                         }
                 }
 
-                // Dropdown user
                 const userDropdown = document.getElementById('user-dropdown');
                 const userMenuBtn = document.querySelector('#user-menu > div');
                 if (userMenuBtn && userDropdown) {
@@ -274,7 +272,6 @@
                         });
                 }
 
-                // Dropdown location & sync
                 const savedLocation = localStorage.getItem('coffith_location') || 'depok';
                 function selectLocation(loc) {
                         localStorage.setItem('coffith_location', loc);
@@ -283,20 +280,17 @@
                                 textSpan.textContent = loc.charAt(0).toUpperCase() + loc.slice(1);
                         }
                         document.getElementById('location-dropdown').classList.add('hidden');
-                        
-                        // Sync form reservasi jika ada
+                
                         var rsvLocation = document.getElementById('location');
                         if (rsvLocation) {
                                 rsvLocation.value = loc;
                         }
                 }
-                
-                // Initialize on load
+
                 document.addEventListener('DOMContentLoaded', function() {
                         selectLocation(savedLocation);
                         updateCartBadge();
 
-                        // Intersection Observer for fade-in animations
                         const fadeObserver = new IntersectionObserver((entries) => {
                                 entries.forEach(entry => {
                                         if (entry.isIntersecting) {
