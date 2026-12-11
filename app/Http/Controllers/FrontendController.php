@@ -92,17 +92,6 @@ class FrontendController extends Controller
         return view('frontend.detail', compact('menu', 'relatedMenus', 'topMenus', 'categories'));
     }
 
-    public function menuDetailRedirect()
-    {
-        $menu = Menu::where('status', '!=', 'nonaktif')->orderBy('nama_menu')->first();
-
-        if (!$menu) {
-            return redirect()->route('frontend.menu');
-        }
-
-        return redirect()->route('frontend.menu.detail', $menu);
-    }
-
     public function cart()
     {
         $pajak = '10';
@@ -115,7 +104,7 @@ class FrontendController extends Controller
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.id' => ['required', 'integer', 'exists:menu,id'],
+            'items.*.id' => ['required', 'integer', 'exists:menu,id_menu'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
         ]);
@@ -272,7 +261,21 @@ class FrontendController extends Controller
             'expire' => 'expire',
         ];
 
-        $newStatus = $statusMap[$status] ?? 'pending';
+        $newStatus = $statusMap[$status] ?? null;
+
+        if ($newStatus === null) {
+            return response('OK', 200);
+        }
+
+        // Settlement is final: a replayed or out-of-order notification must not undo a paid order.
+        if ($sale->status_pembayaran === 'settlement') {
+            return response('OK', 200);
+        }
+
+        // A failed payment is final too: do not revive it, and do not restore stock twice.
+        if (in_array($sale->status_pembayaran, ['deny', 'cancel', 'expire'], true)) {
+            return response('OK', 200);
+        }
 
         if ($sale->status_pembayaran === 'pending'
             && in_array($newStatus, ['deny', 'cancel', 'expire'], true)) {
@@ -293,14 +296,5 @@ class FrontendController extends Controller
 
             Menu::whereKey($item['id'])->increment('stok', (int) $item['qty']);
         }
-    }
-
-    protected function setupMidtrans(): void
-    {
-        \Midtrans\Config::$serverKey = config('midtrans.server_key');
-        \Midtrans\Config::$clientKey = config('midtrans.client_key');
-        \Midtrans\Config::$isProduction = config('midtrans.is_production');
-        \Midtrans\Config::$isSanitized = config('midtrans.is_sanitized');
-        \Midtrans\Config::$is3ds = config('midtrans.is_3ds');
     }
 }

@@ -43,31 +43,6 @@ class Reservation extends Model
         'biaya_pembatalan' => 'integer',
     ];
 
-    protected static function booted()
-    {
-        static::saved(function ($reservation) {
-            if (is_array($reservation->item_pesanan)) {
-                $reservation->details()->delete();
-
-                foreach ($reservation->item_pesanan as $item) {
-                    if (isset($item['id'])) {
-                        $reservation->details()->create([
-                            'menu_id' => $item['id'],
-                            'jumlah' => $item['qty'] ?? 1,
-                            'harga' => $item['price'] ?? 0,
-                            'subtotal' => $item['subtotal'] ?? (($item['qty'] ?? 1) * ($item['price'] ?? 0)),
-                        ]);
-                    }
-                }
-            }
-        });
-    }
-
-    public function details(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(ReservationDetail::class);
-    }
-
     public function getInitialsAttribute(): string
     {
         return collect(explode(' ', trim($this->nama_pelanggan)))
@@ -110,12 +85,10 @@ class Reservation extends Model
 
     public function getLocationLabelAttribute(): string
     {
-        $locations = [
+        return [
             'depok' => 'Depok',
             'cibubur' => 'Cibubur',
-        ];
-
-        return $locations[$this->lokasi] ?? 'Belum dipilih';
+        ][$this->lokasi] ?? 'Belum dipilih';
     }
 
     public function getDpStatusLabelAttribute(): string
@@ -125,16 +98,6 @@ class Reservation extends Model
             'paid' => 'DP Sudah Dibayar',
             'lunas' => 'Lunas',
         ][$this->status_dp] ?? 'DP Belum Dibayar';
-    }
-
-    public function getDpAmountFormattedAttribute(): string
-    {
-        return 'Rp ' . number_format($this->jumlah_dp, 0, ',', '.');
-    }
-
-    public function getRemainingAmountFormattedAttribute(): string
-    {
-        return 'Rp ' . number_format($this->sisa_pembayaran, 0, ',', '.');
     }
 
     public function getTotalAmountFormattedAttribute(): string
@@ -147,19 +110,9 @@ class Reservation extends Model
         return $this->kode_reservasi;
     }
 
-    public function setReservationCodeAttribute($value)
-    {
-        $this->attributes['kode_reservasi'] = $value;
-    }
-
     public function getCustomerNameAttribute()
     {
         return $this->nama_pelanggan;
-    }
-
-    public function setCustomerNameAttribute($value)
-    {
-        $this->attributes['nama_pelanggan'] = $value;
     }
 
     public function getCustomerEmailAttribute()
@@ -167,19 +120,9 @@ class Reservation extends Model
         return $this->email_pelanggan;
     }
 
-    public function setCustomerEmailAttribute($value)
-    {
-        $this->attributes['email_pelanggan'] = $value;
-    }
-
     public function getCustomerPhoneAttribute()
     {
         return $this->telepon_pelanggan;
-    }
-
-    public function setCustomerPhoneAttribute($value)
-    {
-        $this->attributes['telepon_pelanggan'] = $value;
     }
 
     public function getGuestsAttribute()
@@ -187,19 +130,9 @@ class Reservation extends Model
         return $this->jumlah_orang;
     }
 
-    public function setGuestsAttribute($value)
-    {
-        $this->attributes['jumlah_orang'] = $value;
-    }
-
     public function getReservationDateAttribute()
     {
         return $this->tanggal_reservasi;
-    }
-
-    public function setReservationDateAttribute($value)
-    {
-        $this->attributes['tanggal_reservasi'] = $value;
     }
 
     public function getReservationTimeAttribute()
@@ -207,19 +140,9 @@ class Reservation extends Model
         return $this->jam_reservasi;
     }
 
-    public function setReservationTimeAttribute($value)
-    {
-        $this->attributes['jam_reservasi'] = $value;
-    }
-
     public function getNotesAttribute()
     {
         return $this->catatan;
-    }
-
-    public function setNotesAttribute($value)
-    {
-        $this->attributes['catatan'] = $value;
     }
 
     public function getTableNumberAttribute()
@@ -227,29 +150,9 @@ class Reservation extends Model
         return $this->nomor_meja;
     }
 
-    public function setTableNumberAttribute($value)
-    {
-        $this->attributes['nomor_meja'] = $value;
-    }
-
-    public function getLocationAttribute()
-    {
-        return $this->lokasi;
-    }
-
-    public function setLocationAttribute($value)
-    {
-        $this->attributes['lokasi'] = $value;
-    }
-
     public function getOrderItemsAttribute()
     {
         return $this->item_pesanan;
-    }
-
-    public function setOrderItemsAttribute($value)
-    {
-        $this->attributes['item_pesanan'] = $value;
     }
 
     public function getTotalAmountAttribute()
@@ -257,19 +160,9 @@ class Reservation extends Model
         return $this->total_harga;
     }
 
-    public function setTotalAmountAttribute($value)
-    {
-        $this->attributes['total_harga'] = $value;
-    }
-
     public function getDpAmountAttribute()
     {
         return $this->jumlah_dp;
-    }
-
-    public function setDpAmountAttribute($value)
-    {
-        $this->attributes['jumlah_dp'] = $value;
     }
 
     public function getDpStatusAttribute()
@@ -277,19 +170,9 @@ class Reservation extends Model
         return $this->status_dp;
     }
 
-    public function setDpStatusAttribute($value)
-    {
-        $this->attributes['status_dp'] = $value;
-    }
-
     public function getRemainingAmountAttribute()
     {
         return $this->sisa_pembayaran;
-    }
-
-    public function setRemainingAmountAttribute($value)
-    {
-        $this->attributes['sisa_pembayaran'] = $value;
     }
 
     public function getCancellationChargeAttribute()
@@ -297,18 +180,8 @@ class Reservation extends Model
         return $this->biaya_pembatalan;
     }
 
-    public function setCancellationChargeAttribute($value)
-    {
-        $this->attributes['biaya_pembatalan'] = $value;
-    }
-
     public function getStatusAttribute()
     {
         return $this->status_reservasi;
-    }
-
-    public function setStatusAttribute($value)
-    {
-        $this->attributes['status_reservasi'] = $value;
     }
 }

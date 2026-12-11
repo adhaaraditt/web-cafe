@@ -48,11 +48,6 @@ class DashboardController extends Controller
         return view('backend.admin.sales');
     }
 
-    public function salesExport()
-    {
-        return "Export laporan penjualan (contoh).";
-    }
-
     public function salesExportPdf()
     {
         $from = request('from', today()->subDays(30)->toDateString());

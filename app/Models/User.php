@@ -62,19 +62,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->nama;
     }
 
-    public function setNameAttribute($value)
-    {
-        $this->attributes['nama'] = $value;
-    }
-
     public function getPhoneAttribute()
     {
         return $this->no_hp;
-    }
-
-    public function setPhoneAttribute($value)
-    {
-        $this->attributes['no_hp'] = $value;
     }
 
     public function getIsActiveAttribute()
@@ -82,18 +72,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->is_aktif;
     }
 
-    public function setIsActiveAttribute($value)
-    {
-        $this->attributes['is_aktif'] = $value;
-    }
-
     public function getLastLoginAtAttribute()
     {
         return $this->login_terakhir;
-    }
-
-    public function setLastLoginAtAttribute($value)
-    {
-        $this->attributes['login_terakhir'] = $value;
     }
 }

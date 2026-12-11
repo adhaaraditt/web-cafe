@@ -53,19 +53,9 @@ class Menu extends Model
         return $this->nama_menu;
     }
 
-    public function setNameAttribute($value)
-    {
-        $this->attributes['nama_menu'] = $value;
-    }
-
     public function getCategoryAttribute()
     {
         return $this->kategori;
-    }
-
-    public function setCategoryAttribute($value)
-    {
-        $this->attributes['kategori'] = $value;
     }
 
     public function getDescriptionAttribute()
@@ -73,28 +63,13 @@ class Menu extends Model
         return $this->deskripsi;
     }
 
-    public function setDescriptionAttribute($value)
-    {
-        $this->attributes['deskripsi'] = $value;
-    }
-
     public function getPriceAttribute()
     {
         return $this->harga;
     }
 
-    public function setPriceAttribute($value)
-    {
-        $this->attributes['harga'] = $value;
-    }
-
     public function getStockAttribute()
     {
         return $this->stok;
-    }
-
-    public function setStockAttribute($value)
-    {
-        $this->attributes['stok'] = $value;
     }
 }

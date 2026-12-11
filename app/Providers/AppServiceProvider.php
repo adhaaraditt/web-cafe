@@ -33,12 +33,13 @@ class AppServiceProvider extends ServiceProvider
     {
         $appUrl = (string) config('app.url');
         $host = request()->getHost();
-        $forwardedProto = request()->header('x-forwarded-proto');
 
+        // Only used to build absolute https URLs; a spoofed header here cannot
+        // downgrade anything, and provider boot runs before TrustProxies.
         return $this->app->environment('production')
             || str_starts_with($appUrl, 'https://')
             || str_contains($host, 'up.railway.app')
-            || $forwardedProto === 'https'
+            || request()->header('x-forwarded-proto') === 'https'
             || env('RAILWAY_ENVIRONMENT') !== null
             || env('RAILWAY_PUBLIC_DOMAIN') !== null
             || env('RAILWAY_STATIC_URL') !== null;

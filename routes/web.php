@@ -34,17 +34,16 @@ Route::get('/uploaded-menu-images/{filename}', function (string $filename) {
     return response()->file($disk->path($path));
 })->where('filename', '[^/]+')->name('menu.uploaded_image');
 Route::get('/menu', [FrontendController::class, 'menu'])->name('frontend.menu');
-Route::get('/menu/detail', [FrontendController::class, 'menuDetailRedirect'])->name('frontend.detail');
 Route::get('/menu/{menu}', [FrontendController::class, 'menuDetail'])->name('frontend.menu.detail');
 
 // Reservasi
 Route::get('/reservasi', [ReservationController::class, 'create'])->middleware('auth')->name('frontend.reservation');
 Route::post('/reservasi', [ReservationController::class, 'store'])->middleware(['auth', 'verified.required'])->name('frontend.reservation.store');
 Route::post('/reservasi/notification', [ReservationController::class, 'notificationHandler'])->middleware('throttle:60,1')->name('frontend.reservation.notification');
-Route::post('/reservasi/{id}/batal', [ReservationController::class, 'cancel'])->middleware('auth')->name('frontend.reservation.cancel');
-Route::post('/reservasi/{id}/bayar-dp', [ReservationController::class, 'payDp'])->middleware(['auth', 'throttle:10,1'])->name('frontend.reservation.pay_dp');
-Route::post('/reservasi/{id}/confirm-payment', [ReservationController::class, 'confirmPayment'])->middleware(['auth', 'throttle:10,1'])->name('frontend.reservation.confirm_payment');
-Route::post('/reservasi/{id}/bayar-sisa', [ReservationController::class, 'payRemaining'])->middleware(['auth', 'throttle:10,1'])->name('frontend.reservation.pay_remaining');
+Route::post('/reservasi/{id}/batal', [ReservationController::class, 'cancel'])->middleware(['auth', 'verified.required'])->name('frontend.reservation.cancel');
+Route::post('/reservasi/{id}/bayar-dp', [ReservationController::class, 'payDp'])->middleware(['auth', 'verified.required', 'throttle:10,1'])->name('frontend.reservation.pay_dp');
+Route::post('/reservasi/{id}/confirm-payment', [ReservationController::class, 'confirmPayment'])->middleware(['auth', 'verified.required', 'throttle:10,1'])->name('frontend.reservation.confirm_payment');
+Route::post('/reservasi/{id}/bayar-sisa', [ReservationController::class, 'payRemaining'])->middleware(['auth', 'verified.required', 'throttle:10,1'])->name('frontend.reservation.pay_remaining');
 Route::get('/reservasi/available-tables', [ReservationController::class, 'availableTables'])->middleware('auth')->name('frontend.reservation.available_tables');
 Route::get('/status', [ReservationController::class, 'status'])->middleware('auth')->name('frontend.status');
 
@@ -95,7 +94,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/inventory/restock', [AdminInventoryController::class, 'restock'])->name('inventory.restock');
 
     Route::get('/sales', [AdminDashboardController::class, 'sales'])->name('sales');
-    Route::get('/sales/export', [AdminDashboardController::class, 'salesExport'])->name('sales.export');
     Route::get('/sales/export-pdf', [AdminDashboardController::class, 'salesExportPdf'])->name('sales.export_pdf');
 
     Route::get('/reservations', [ReservationController::class, 'backendIndex'])->name('reservations');

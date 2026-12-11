@@ -51,7 +51,15 @@ class RouteSecurityTest extends TestCase
 
     public function test_checkout_and_reservation_check_email_verification(): void
     {
-        $this->assertContains('verified.required', $this->middlewareFor('frontend.cart.checkout'));
-        $this->assertContains('verified.required', $this->middlewareFor('frontend.reservation.store'));
+        foreach ([
+            'frontend.cart.checkout',
+            'frontend.reservation.store',
+            'frontend.reservation.cancel',
+            'frontend.reservation.pay_dp',
+            'frontend.reservation.confirm_payment',
+            'frontend.reservation.pay_remaining',
+        ] as $name) {
+            $this->assertContains('verified.required', $this->middlewareFor($name), $name);
+        }
     }
 }

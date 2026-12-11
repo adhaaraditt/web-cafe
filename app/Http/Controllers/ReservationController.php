@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Midtrans\Config as MidtransConfig;
 use Midtrans\Snap;
 
 class ReservationController extends Controller
@@ -72,7 +71,7 @@ class ReservationController extends Controller
             'table_number' => ['required', 'integer', 'min:1', 'max:15'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'order_items' => ['nullable', 'array'],
-            'order_items.*.id' => ['required', 'integer', 'exists:menu,id'],
+            'order_items.*.id' => ['required', 'integer', 'exists:menu,id_menu'],
             'order_items.*.qty' => ['required', 'integer', 'min:1'],
         ]);
 
@@ -120,7 +119,7 @@ class ReservationController extends Controller
                 }
 
                 foreach ($orderItems as $item) {
-                    $affected = Menu::where('id', $item['id'])
+                    $affected = Menu::whereKey($item['id'])
                         ->where('stok', '>=', $item['qty'])
                         ->decrement('stok', $item['qty']);
 
@@ -501,12 +500,28 @@ class ReservationController extends Controller
             }
         }
 
-        $canRestoreStock = in_array($reservation->status_reservasi, ['pending', 'confirmed'], true);
+        $previousStatus = $reservation->status_reservasi;
+        $newStatus = $updateData['status_reservasi'] ?? $previousStatus;
 
-        $reservation->update($updateData);
+        try {
+            DB::transaction(function () use ($reservation, $updateData, $previousStatus, $newStatus) {
+                // Reactivating a cancelled reservation takes its stock back, so that
+                // cancelled -> confirmed -> cancelled cannot return the same stock twice.
+                if ($previousStatus === 'cancelled' && $newStatus !== 'cancelled') {
+                    if (! $this->deductReservationStock($reservation)) {
+                        throw new BusinessException('Stok menu tidak mencukupi untuk mengaktifkan kembali reservasi ini.');
+                    }
+                }
 
-        if ($canRestoreStock && ($updateData['status_reservasi'] ?? null) === 'cancelled') {
-            $this->restoreReservationStock($reservation);
+                $reservation->update($updateData);
+
+                // Same rule as before: only a held reservation returns its stock.
+                if (in_array($previousStatus, ['pending', 'confirmed'], true) && $newStatus === 'cancelled') {
+                    $this->restoreReservationStock($reservation);
+                }
+            });
+        } catch (BusinessException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
 
         return redirect()->back()->with('success', 'Status reservasi berhasil diperbarui.');
@@ -533,31 +548,53 @@ class ReservationController extends Controller
             return response('OK', 200);
         }
 
-        $canRestoreStock = in_array($reservation->status_reservasi, ['pending', 'confirmed'], true);
+        $previousStatus = $reservation->status_reservasi;
+        $settled = $status === 'settlement' || $status === 'capture';
+        $failed = in_array($status, ['deny', 'cancel', 'expire'], true);
+
+        $update = [];
 
         if ($isDp) {
-            if ($status === 'settlement' || $status === 'capture') {
-                $reservation->update([
-                    'status_dp' => 'paid',
-                    'status_reservasi' => 'confirmed',
-                ]);
-            } elseif ($status === 'deny' || $status === 'cancel' || $status === 'expire') {
-                $reservation->update(['status_reservasi' => 'cancelled']);
+            if ($settled) {
+                $update = ['status_dp' => 'paid', 'status_reservasi' => 'confirmed'];
+            } elseif ($failed) {
+                $update = ['status_reservasi' => 'cancelled'];
             }
         } elseif ($isLunas) {
-            if ($status === 'settlement' || $status === 'capture') {
-                $reservation->update(['status_dp' => 'lunas']);
+            if ($settled) {
+                $update = ['status_dp' => 'lunas'];
             }
-        } else {
-            if ($status === 'settlement' || $status === 'capture') {
-                $reservation->update(['status_reservasi' => 'confirmed']);
-            } elseif ($status === 'deny' || $status === 'cancel' || $status === 'expire') {
-                $reservation->update(['status_reservasi' => 'cancelled']);
-            }
+        } elseif ($settled) {
+            $update = ['status_reservasi' => 'confirmed'];
+        } elseif ($failed) {
+            $update = ['status_reservasi' => 'cancelled'];
         }
 
-        if ($canRestoreStock && $reservation->status_reservasi === 'cancelled') {
-            $this->restoreReservationStock($reservation);
+        $targetStatus = $update['status_reservasi'] ?? $previousStatus;
+
+        try {
+            DB::transaction(function () use ($reservation, $update, $previousStatus, $targetStatus) {
+                // Reactivating a cancelled reservation takes its stock back, so a
+                // cancelled -> confirmed -> cancelled cycle cannot return it twice.
+                if ($previousStatus === 'cancelled' && $targetStatus !== 'cancelled') {
+                    if (! $this->deductReservationStock($reservation)) {
+                        throw new BusinessException('Stok menu tidak mencukupi untuk mengaktifkan kembali reservasi ini.');
+                    }
+                }
+
+                if ($update !== []) {
+                    $reservation->update($update);
+                }
+
+                // Restore stock only on the transition out of a held state into cancelled.
+                if (in_array($previousStatus, ['pending', 'confirmed'], true) && $targetStatus === 'cancelled') {
+                    $this->restoreReservationStock($reservation);
+                }
+            });
+        } catch (BusinessException $e) {
+            Log::warning('Reservasi ' . $reservation->kode_reservasi . ' gagal memakai stok lagi: ' . $e->getMessage());
+
+            return response('OK', 200);
         }
 
         return response('OK', 200);
@@ -612,8 +649,31 @@ class ReservationController extends Controller
                 continue;
             }
 
-            Menu::where('id', $item['id'])->increment('stok', (int) $item['qty']);
+            Menu::whereKey($item['id'])->increment('stok', (int) $item['qty']);
         }
+    }
+
+    /**
+     * Take stock for a reservation again, used when a cancelled reservation is
+     * reactivated. Returns false when any line no longer has enough stock.
+     */
+    private function deductReservationStock(Reservation $reservation): bool
+    {
+        foreach ($reservation->item_pesanan ?? [] as $item) {
+            if (!isset($item['id'], $item['qty'])) {
+                continue;
+            }
+
+            $affected = Menu::whereKey($item['id'])
+                ->where('stok', '>=', (int) $item['qty'])
+                ->decrement('stok', (int) $item['qty']);
+
+            if ($affected === 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function makeReservationCode(): string
@@ -623,14 +683,5 @@ class ReservationController extends Controller
         } while (Reservation::where('kode_reservasi', $code)->exists());
 
         return $code;
-    }
-
-    protected function setupMidtrans(): void
-    {
-        MidtransConfig::$serverKey = config('midtrans.server_key');
-        MidtransConfig::$clientKey = config('midtrans.client_key');
-        MidtransConfig::$isProduction = config('midtrans.is_production');
-        MidtransConfig::$isSanitized = config('midtrans.is_sanitized');
-        MidtransConfig::$is3ds = config('midtrans.is_3ds');
     }
 }

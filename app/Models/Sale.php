@@ -45,19 +45,9 @@ class Sale extends Model
         return $this->kode;
     }
 
-    public function setCodeAttribute($value)
-    {
-        $this->attributes['kode'] = $value;
-    }
-
     public function getItemsAttribute()
     {
         return $this->daftar_item;
-    }
-
-    public function setItemsAttribute($value)
-    {
-        $this->attributes['daftar_item'] = $value;
     }
 
     public function getPaymentMethodAttribute()
@@ -65,29 +55,13 @@ class Sale extends Model
         return $this->metode_pembayaran;
     }
 
-    public function setPaymentMethodAttribute($value)
-    {
-        $this->attributes['metode_pembayaran'] = $value;
-    }
-
     public function getPaymentStatusAttribute()
     {
         return $this->status_pembayaran;
-    }
-
-    public function setPaymentStatusAttribute($value)
-    {
-        $this->attributes['status_pembayaran'] = $value;
     }
 
     public function getCustomerNameAttribute()
     {
         return $this->nama_pelanggan;
     }
-
-    public function setCustomerNameAttribute($value)
-    {
-        $this->attributes['nama_pelanggan'] = $value;
-    }
 }
-

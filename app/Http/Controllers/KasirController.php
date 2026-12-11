@@ -28,13 +28,7 @@ class KasirController extends Controller
 
     public function stockRestock(Request $request)
     {
-        $data = $request->validate([
-            'menu_id' => ['required', 'exists:menu,id'],
-            'amount'  => ['required', 'integer', 'min:1'],
-        ]);
-
-        $menu = Menu::findOrFail($data['menu_id']);
-        $menu->increment('stok', $data['amount']);
+        $menu = $this->restockMenu($request);
 
         return redirect()->route('kasir.stock')
             ->with('success', 'Stok berhasil ditambahkan untuk ' . $menu->nama_menu);
@@ -109,7 +103,7 @@ class KasirController extends Controller
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.id' => ['required', 'integer', 'exists:menu,id'],
+            'items.*.id' => ['required', 'integer', 'exists:menu,id_menu'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
             'payment_method' => ['nullable', 'string'],
@@ -335,14 +329,5 @@ class KasirController extends Controller
         ]);
 
         return back()->with('success', 'Status pesanan ' . ($sale->kode ?? '#' . $sale->id) . ' berhasil diperbarui.');
-    }
-
-    protected function setupMidtrans(): void
-    {
-        \Midtrans\Config::$serverKey = config('midtrans.server_key');
-        \Midtrans\Config::$clientKey = config('midtrans.client_key');
-        \Midtrans\Config::$isProduction = config('midtrans.is_production');
-        \Midtrans\Config::$isSanitized = config('midtrans.is_sanitized');
-        \Midtrans\Config::$is3ds = config('midtrans.is_3ds');
     }
 }
