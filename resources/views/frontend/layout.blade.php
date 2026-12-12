@@ -131,9 +131,375 @@
                         transform: translateY(0);
                 }
 
-                /* Navbar Scroll Effect */
-                .navbar-scrolled {
-                        box-shadow: 0 4px 20px rgba(32, 42, 16, 0.1);
+                @view-transition {
+                        navigation: auto;
+                }
+
+                :root {
+                        --nav-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+                        --nav-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+                        --nav-ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+                }
+
+                .glass-nav {
+                        view-transition-name: coffith-navbar;
+                        position: fixed;
+                        top: 16px;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        translate: 0;
+                        z-index: 50;
+                        width: min(980px, calc(100% - 32px));
+                        height: 58px;
+                        border-radius: 9999px;
+                        -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.04);
+                        backdrop-filter: blur(20px) saturate(180%) brightness(1.04);
+                        background: transparent;
+                        transition: translate 0.36s var(--nav-ease-out-expo), width 0.32s var(--nav-ease-ui);
+                        isolation: isolate;
+                        --mx: 50%;
+                        --my: 50%;
+                }
+
+                .glass-nav[data-tucked="true"] {
+                        transition: translate 0.28s var(--nav-ease-in-out);
+                        translate: 0 calc(-100% - 44px);
+                }
+
+                /* ::before renders dark glass over hero; ::after crossfades to light glass on scroll */
+                .glass-nav::before,
+                .glass-nav::after {
+                        content: "";
+                        position: absolute;
+                        inset: 0;
+                        z-index: -2;
+                        border-radius: inherit;
+                        pointer-events: none;
+                        transition: opacity 0.35s ease;
+                }
+
+                .glass-nav::before {
+                        opacity: 1;
+                        background:
+                                radial-gradient(240px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.16), transparent 65%),
+                                linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(20, 26, 10, 0.42) 100%);
+                        box-shadow:
+                                inset 0 1px 0 0 rgba(255, 255, 255, 0.44),
+                                inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
+                                inset 0 0 20px 0 rgba(255, 255, 255, 0.06),
+                                0 0 0 1px rgba(255, 255, 255, 0.20),
+                                0 14px 36px -14px rgba(15, 20, 8, 0.48);
+                }
+
+                .glass-nav::after {
+                        opacity: 0;
+                        background:
+                                radial-gradient(240px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.55), transparent 65%),
+                                linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 248, 243, 0.64) 55%, rgba(250, 236, 216, 0.54) 100%);
+                        box-shadow:
+                                inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
+                                inset 0 -1px 0 0 rgba(32, 42, 16, 0.06),
+                                inset 0 0 18px 0 rgba(255, 255, 255, 0.36),
+                                0 0 0 1px rgba(32, 42, 16, 0.09),
+                                0 14px 36px -14px rgba(32, 42, 16, 0.22);
+                }
+
+                .glass-nav.on-light::before {
+                        opacity: 0;
+                }
+
+                .glass-nav.on-light::after {
+                        opacity: 1;
+                }
+
+                .glass-nav .nav-brand-title {
+                        color: #fff8f3;
+                        transition: color 0.3s ease;
+                }
+
+                .glass-nav .nav-brand-sub {
+                        color: rgba(255, 248, 243, 0.72);
+                        transition: color 0.3s ease;
+                }
+
+                .glass-nav .nav-divider {
+                        border-color: rgba(255, 255, 255, 0.22);
+                        transition: border-color 0.3s ease;
+                }
+
+                .glass-nav .nav-loc-btn {
+                        color: rgba(255, 248, 243, 0.84);
+                        transition: color 0.2s ease;
+                }
+
+                .glass-nav .nav-loc-btn:hover {
+                        color: #ffffff;
+                }
+
+                .glass-nav .nav-links-track {
+                        position: relative;
+                }
+
+                .glass-nav .nav-hover-pill {
+                        position: absolute;
+                        top: 50%;
+                        left: 0;
+                        height: 34px;
+                        border-radius: 9999px;
+                        pointer-events: none;
+                        opacity: 0;
+                        transform: translate3d(0, -50%, 0);
+                        background: rgba(255, 255, 255, 0.14);
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.12);
+                        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background-color 0.3s ease;
+                        z-index: 0;
+                }
+
+                .glass-nav .nav-active-bar {
+                        position: absolute;
+                        bottom: 2px;
+                        left: 0;
+                        height: 2px;
+                        border-radius: 9999px;
+                        pointer-events: none;
+                        opacity: 0;
+                        background: #fff8f3;
+                        transform: translate3d(0, 0, 0);
+                        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background-color 0.3s ease;
+                        z-index: 1;
+                }
+
+                .glass-nav .nav-link {
+                        position: relative;
+                        z-index: 1;
+                        color: rgba(255, 248, 243, 0.86);
+                        font-weight: 500;
+                        padding: 7px 14px;
+                        border-radius: 9999px;
+                        transition: color 0.2s ease;
+                }
+
+                .glass-nav .nav-link:hover {
+                        color: #ffffff;
+                }
+
+                .glass-nav .nav-link[aria-current="page"] {
+                        color: #ffffff;
+                        font-weight: 700;
+                }
+
+                .glass-nav .nav-icon-btn {
+                        color: #fff8f3;
+                        transition: color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+                }
+
+                .glass-nav .nav-icon-btn:hover {
+                        background-color: rgba(255, 255, 255, 0.14);
+                }
+
+                .glass-nav .nav-secondary-link {
+                        color: rgba(255, 248, 243, 0.92);
+                        transition: color 0.2s ease;
+                }
+
+                .glass-nav .nav-secondary-link:hover {
+                        color: #ffffff;
+                }
+
+                .glass-nav .nav-auth-sep {
+                        background: rgba(255, 255, 255, 0.22);
+                        transition: background-color 0.3s ease;
+                }
+
+                .glass-nav .nav-btn-ghost {
+                        color: rgba(255, 248, 243, 0.92);
+                        background: rgba(255, 255, 255, 0.08);
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                                0 0 0 1px rgba(255, 255, 255, 0.20);
+                        transition: background-color 0.15s var(--nav-ease-ui), color 0.15s ease, box-shadow 0.2s ease, transform 0.15s var(--nav-ease-ui);
+                }
+
+                .glass-nav .nav-btn-ghost:hover {
+                        color: #ffffff;
+                        background: rgba(255, 255, 255, 0.16);
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.34),
+                                0 0 0 1px rgba(255, 255, 255, 0.32);
+                        transform: translateY(-1px);
+                }
+
+                .glass-nav .nav-btn-ghost:active {
+                        transform: translateY(0) scale(0.985);
+                }
+
+                .glass-nav .nav-cta {
+                        background: linear-gradient(180deg, #ffffff 0%, #f9efe2 100%);
+                        color: #202a10;
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.96),
+                                inset 0 -1px 4px rgba(108, 92, 64, 0.18),
+                                0 0 0 1px rgba(255, 255, 255, 0.55),
+                                0 6px 16px -6px rgba(15, 20, 8, 0.5);
+                        transition: background 0.2s ease, color 0.2s ease, transform 0.15s var(--nav-ease-ui), box-shadow 0.2s ease;
+                }
+
+                .glass-nav .nav-cta:hover {
+                        background: #ffffff;
+                        box-shadow:
+                                inset 0 1px 0 #ffffff,
+                                0 0 0 1px rgba(255, 255, 255, 0.78),
+                                0 8px 20px -6px rgba(15, 20, 8, 0.55);
+                        transform: translateY(-1px);
+                }
+
+                .glass-nav .nav-cta:active {
+                        transform: translateY(0) scale(0.985);
+                }
+
+                .glass-nav .nav-cta .nav-arrow {
+                        transition: transform 0.15s var(--nav-ease-ui);
+                }
+
+                .glass-nav .nav-cta:hover .nav-arrow {
+                        transform: translateX(3px);
+                }
+
+                .glass-nav .nav-avatar {
+                        background: rgba(255, 248, 243, 0.92);
+                        color: #202a10;
+                        transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+                }
+
+                .glass-nav.on-light .nav-brand-title {
+                        color: #202a10;
+                }
+
+                .glass-nav.on-light .nav-brand-sub {
+                        color: #6c5c40;
+                }
+
+                .glass-nav.on-light .nav-divider {
+                        border-color: rgba(32, 42, 16, 0.16);
+                }
+
+                .glass-nav.on-light .nav-loc-btn {
+                        color: #6c5c40;
+                }
+
+                .glass-nav.on-light .nav-loc-btn:hover {
+                        color: #202a10;
+                }
+
+                .glass-nav.on-light .nav-hover-pill {
+                        background: rgba(32, 42, 16, 0.08);
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 0 1px rgba(32, 42, 16, 0.08);
+                }
+
+                .glass-nav.on-light .nav-active-bar {
+                        background: #202a10;
+                }
+
+                .glass-nav.on-light .nav-link {
+                        color: rgba(33, 27, 15, 0.74);
+                }
+
+                .glass-nav.on-light .nav-link:hover,
+                .glass-nav.on-light .nav-link[aria-current="page"] {
+                        color: #202a10;
+                }
+
+                .glass-nav.on-light .nav-icon-btn {
+                        color: #202a10;
+                }
+
+                .glass-nav.on-light .nav-icon-btn:hover {
+                        background-color: rgba(32, 42, 16, 0.08);
+                }
+
+                .glass-nav.on-light .nav-secondary-link {
+                        color: #202a10;
+                }
+
+                .glass-nav.on-light .nav-secondary-link:hover {
+                        color: #6c5c40;
+                }
+
+                .glass-nav.on-light .nav-auth-sep {
+                        background: rgba(32, 42, 16, 0.14);
+                }
+
+                .glass-nav.on-light .nav-btn-ghost {
+                        color: #202a10;
+                        background: rgba(32, 42, 16, 0.04);
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.7),
+                                0 0 0 1px rgba(32, 42, 16, 0.14);
+                }
+
+                .glass-nav.on-light .nav-btn-ghost:hover {
+                        color: #151f06;
+                        background: rgba(32, 42, 16, 0.09);
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.85),
+                                0 0 0 1px rgba(32, 42, 16, 0.24);
+                }
+
+                .glass-nav.on-light .nav-cta {
+                        background: linear-gradient(180deg, #2b3816 0%, #202a10 100%);
+                        color: #fff8f3;
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                                0 0 0 1px rgba(32, 42, 16, 0.12),
+                                0 6px 16px -6px rgba(32, 42, 16, 0.45);
+                }
+
+                .glass-nav.on-light .nav-cta:hover {
+                        background: #2d3a18;
+                        box-shadow:
+                                inset 0 1px 0 rgba(255, 255, 255, 0.24),
+                                0 8px 18px -6px rgba(32, 42, 16, 0.5);
+                }
+
+                .glass-nav.on-light .nav-avatar {
+                        background: #202a10;
+                        color: #fff8f3;
+                }
+
+                .glass-panel {
+                        -webkit-backdrop-filter: blur(22px) saturate(180%);
+                        backdrop-filter: blur(22px) saturate(180%);
+                        background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 248, 243, 0.80) 100%);
+                        box-shadow:
+                                inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+                                0 0 0 1px rgba(32, 42, 16, 0.09),
+                                0 18px 40px -12px rgba(32, 42, 16, 0.24);
+                }
+
+                .glass-nav a:focus-visible,
+                .glass-nav button:focus-visible {
+                        outline: 2px solid #576343;
+                        outline-offset: 2px;
+                }
+
+                @media (max-width: 767px) {
+                        .glass-nav {
+                                top: 12px;
+                                width: calc(100% - 24px);
+                                height: 54px;
+                        }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                        .glass-nav,
+                        .glass-nav[data-tucked="true"] {
+                                translate: 0 !important;
+                                transition: none !important;
+                        }
+                        .glass-nav::before,
+                        .glass-nav::after {
+                                transition: none !important;
+                        }
                 }
 
                 /* Hover Card Effect */
@@ -161,75 +527,152 @@
         </style>
 </head>
 
+@php
+        $hasHeroBanner = request()->routeIs('frontend.home', 'frontend.reservation');
+@endphp
+
 <body class="font-body-md text-body-md overflow-x-hidden">
-        <!-- TopNavBar -->
-        <header class="bg-surface-container-low dark:bg-surface-dim sticky top-0 z-50 transition-colors duration-300 ease-in-out">
-                <nav class="flex justify-between items-center w-full px-container-margin-mobile md:px-container-margin-desktop py-4 max-w-[1280px] mx-auto">
-                        <div class="flex items-center gap-3">
-                                <a href="{{ route('frontend.home') }}" class="flex flex-col items-start leading-tight">
-                                        <span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">cOffith</span>
-                                        <span class="font-label-sm text-label-sm text-secondary dark:text-on-surface-variant -mt-1">Coffee &amp; Kitchen</span>
+        <header id="glass-navbar"
+                class="glass-nav {{ $hasHeroBanner ? '' : 'on-light' }}"
+                data-has-hero="{{ $hasHeroBanner ? 'true' : 'false' }}"
+                data-tucked="false">
+                <nav class="flex justify-between items-center w-full h-full pl-5 pr-2.5 md:pl-6 md:pr-2.5 gap-3" aria-label="Navigasi utama">
+                        <div class="flex items-center gap-2.5 md:gap-3 min-w-0">
+                                <a href="{{ route('frontend.home') }}" class="flex flex-col items-start leading-none rounded-lg py-0.5">
+                                        <span class="nav-brand-title font-headline-md text-[20px] md:text-[22px] font-bold tracking-[-0.02em]">cOffith</span>
+                                        <span class="nav-brand-sub font-label-sm text-[10px] md:text-[11px] font-semibold tracking-wide mt-0.5">Coffee &amp; Kitchen</span>
                                 </a>
-                                <div class="relative inline-flex items-center gap-0.5 border-l border-outline-variant/40 pl-3">
-                                        <span class="material-symbols-outlined text-[14px] text-secondary" data-icon="location_on">location_on</span>
-                                        <button onclick="document.getElementById('location-dropdown').classList.toggle('hidden')" class="flex items-center gap-0.5 text-label-sm text-secondary hover:text-primary transition-colors cursor-pointer whitespace-nowrap">
+                                <div class="nav-divider relative inline-flex items-center gap-0.5 border-l pl-2.5 md:pl-3">
+                                        <span class="material-symbols-outlined text-[14px] nav-loc-btn pointer-events-none" data-icon="location_on">location_on</span>
+                                        <button type="button" id="location-toggle-btn"
+                                                aria-expanded="false" aria-controls="location-dropdown"
+                                                class="nav-loc-btn flex items-center gap-0.5 text-label-sm cursor-pointer whitespace-nowrap rounded-md px-1 py-1">
                                                 <span id="selected-location-text">Depok</span>
                                                 <span class="material-symbols-outlined text-[14px]" data-icon="expand_more">expand_more</span>
                                         </button>
-                                        <div id="location-dropdown" class="hidden absolute top-full left-0 mt-1 w-44 bg-white rounded-xl shadow-lg border border-outline-variant/30 py-2 z-50">
-                                                <button onclick="selectLocation('depok')" class="w-full text-left px-4 py-2 font-label-sm text-on-surface-variant hover:bg-surface-container-highest hover:text-primary transition-colors" data-location="depok">Depok</button>
-                                                <button onclick="selectLocation('cibubur')" class="w-full text-left px-4 py-2 font-label-sm text-on-surface-variant hover:bg-surface-container-highest hover:text-primary transition-colors" data-location="cibubur">Cibubur</button>
+                                        <div id="location-dropdown" class="hidden glass-panel absolute top-full left-0 mt-3 w-44 rounded-2xl py-2 z-50">
+                                                <button type="button" onclick="selectLocation('depok')" class="w-full text-left px-4 py-2 font-label-sm text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors rounded-lg" data-location="depok">Depok</button>
+                                                <button type="button" onclick="selectLocation('cibubur')" class="w-full text-left px-4 py-2 font-label-sm text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors rounded-lg" data-location="cibubur">Cibubur</button>
                                         </div>
                                 </div>
                         </div>
-                        <div class="hidden md:flex items-center gap-8">
-                                <a class="font-body-md text-body-md text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-300 ease-in-out @if(request()->routeIs('frontend.home')) text-primary border-b-2 border-primary pb-1 @endif"
+
+                        <div class="nav-links-track hidden md:flex items-center gap-1" id="desktop-nav-track">
+                                <span class="nav-hover-pill" id="nav-hover-pill" aria-hidden="true"></span>
+                                <span class="nav-active-bar" id="nav-active-bar" aria-hidden="true"></span>
+                                <a class="nav-link font-body-md text-[15px]"
+                                        @if(request()->routeIs('frontend.home')) aria-current="page" @endif
                                         href="{{ route('frontend.home') }}">Beranda</a>
-                                <a class="font-body-md text-body-md text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-300 ease-in-out @if(request()->routeIs('frontend.menu')) text-primary border-b-2 border-primary pb-1 @endif"
+                                <a class="nav-link font-body-md text-[15px]"
+                                        @if(request()->routeIs('frontend.menu')) aria-current="page" @endif
                                         href="{{ route('frontend.menu') }}">Menu</a>
-                                <a class="font-body-md text-body-md text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-300 ease-in-out @if(request()->routeIs('frontend.reservation')) text-primary border-b-2 border-primary pb-1 @endif"
+                                <a class="nav-link font-body-md text-[15px]"
+                                        @if(request()->routeIs('frontend.reservation')) aria-current="page" @endif
                                         href="{{ route('frontend.reservation') }}">Reservasi</a>
-                                <a class="font-body-md text-body-md text-on-surface-variant dark:text-on-surface-variant hover:text-primary dark:hover:text-primary-fixed transition-colors duration-300 ease-in-out @if(request()->routeIs('frontend.status')) text-primary border-b-2 border-primary pb-1 @endif"
+                                <a class="nav-link font-body-md text-[15px]"
+                                        @if(request()->routeIs('frontend.status')) aria-current="page" @endif
                                         href="{{ route('frontend.status') }}">Status</a>
                         </div>
-                        <div class="flex items-center gap-4">
-                                <a href="{{ route('frontend.cart') }}" class="relative">
-                                    <span class="material-symbols-outlined text-primary hover:text-primary-fixed transition-colors duration-300" data-icon="shopping_bag">shopping_bag</span>
-                                    <span id="cart-count" class="hidden absolute -top-2 -right-2 bg-error text-on-error text-[11px] font-bold min-w-[20px] h-[20px] flex items-center justify-center rounded-full px-1 shadow-sm">0</span>
+
+                        <div class="flex items-center gap-1.5 md:gap-2.5">
+                                <a href="{{ route('frontend.cart') }}" aria-label="Keranjang Belanja"
+                                        class="nav-icon-btn relative w-9 h-9 rounded-full flex items-center justify-center">
+                                        <span class="material-symbols-outlined text-[21px]" data-icon="shopping_bag">shopping_bag</span>
+                                        <span id="cart-count" class="hidden absolute -top-0.5 -right-0.5 bg-error text-on-error text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1 shadow-sm">0</span>
                                 </a>
                                 @auth
-                                    <div class="relative hidden md:flex items-center gap-2" id="user-menu">
-                                        <span class="font-label-md text-primary">{{ auth()->user()->name }}</span>
-                                        <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary font-label-md text-sm cursor-pointer">
-                                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                                        </div>
-                                        <div id="user-dropdown" class="absolute top-full right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-outline-variant/30 py-2 z-50 hidden">
-                                            <p class="px-4 py-2 font-label-sm text-on-surface-variant truncate">{{ auth()->user()->email }}</p>
-                                            <hr class="border-outline-variant/30">
-                                            <a href="{{ route('frontend.profile') }}" class="w-full flex items-center gap-2 px-4 py-2 font-body-md text-on-surface-variant hover:bg-surface-container-highest hover:text-primary transition-colors">
-                                                <span class="material-symbols-outlined text-[18px]">edit</span>
-                                                Edit Profil
-                                            </a>
-                                            <form method="POST" action="{{ route('frontend.logout') }}">
-                                                @csrf
-                                                <button type="submit" class="w-full text-left px-4 py-2 font-body-md text-error hover:bg-error/5 transition-colors flex items-center gap-2">
-                                                    <span class="material-symbols-outlined text-[18px]">logout</span>
-                                                    Keluar
+                                        <div class="relative hidden md:flex items-center gap-2" id="user-menu">
+                                                <span class="nav-secondary-link font-label-md text-[14px] max-w-[110px] truncate">{{ auth()->user()->name }}</span>
+                                                <button type="button" id="user-menu-btn" aria-expanded="false" aria-controls="user-dropdown"
+                                                        class="nav-avatar w-9 h-9 rounded-full flex items-center justify-center font-label-md text-sm font-bold cursor-pointer">
+                                                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                                                 </button>
-                                            </form>
+                                                <div id="user-dropdown" class="glass-panel absolute top-full right-0 mt-3 w-52 rounded-2xl py-2 z-50 hidden">
+                                                        <p class="px-4 py-2 font-label-sm text-on-surface-variant truncate">{{ auth()->user()->email }}</p>
+                                                        <hr class="border-outline-variant/30 my-1">
+                                                        <a href="{{ route('frontend.profile') }}" class="w-full flex items-center gap-2 px-4 py-2 font-body-md text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
+                                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                                                Edit Profil
+                                                        </a>
+                                                        <form method="POST" action="{{ route('frontend.logout') }}">
+                                                                @csrf
+                                                                <button type="submit" class="w-full text-left px-4 py-2 font-body-md text-error hover:bg-error/10 transition-colors flex items-center gap-2">
+                                                                        <span class="material-symbols-outlined text-[18px]">logout</span>
+                                                                        Keluar
+                                                                </button>
+                                                        </form>
+                                                </div>
                                         </div>
-                                    </div>
-                                    <form method="POST" action="{{ route('frontend.logout') }}" class="md:hidden">
-                                        @csrf
-                                        <button type="submit" class="material-symbols-outlined text-primary dark:text-primary-fixed-dim" data-icon="logout">logout</button>
-                                    </form>
+                                        <form method="POST" action="{{ route('frontend.logout') }}" class="md:hidden">
+                                                @csrf
+                                                <button type="submit" aria-label="Keluar" class="nav-icon-btn w-9 h-9 rounded-full flex items-center justify-center">
+                                                        <span class="material-symbols-outlined text-[20px]" data-icon="logout">logout</span>
+                                                </button>
+                                        </form>
                                 @else
-                                    <a href="{{ route('frontend.register') }}" class="hidden md:block text-primary px-2 py-2 font-label-md text-label-md hover:text-secondary transition-colors">Daftar</a>
-                                    <a href="{{ route('login') }}" class="bg-primary text-on-primary px-5 md:px-6 py-2 rounded-full font-label-md text-label-md active:scale-95 transition-transform">Masuk</a>
+                                        <span class="nav-auth-sep hidden md:block h-4 w-px mx-0.5" aria-hidden="true"></span>
+                                        <div class="flex items-center gap-1.5">
+                                                <a href="{{ route('frontend.register') }}"
+                                                        class="nav-btn-ghost hidden md:inline-flex items-center justify-center h-9 px-4 rounded-full font-label-md text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">
+                                                        Daftar
+                                                </a>
+                                                <a href="{{ route('login') }}"
+                                                        class="nav-cta h-9 md:h-10 pl-4 pr-3.5 md:pl-4.5 md:pr-3.5 inline-flex items-center justify-center gap-1.5 rounded-full font-label-md text-[13.5px] font-semibold tracking-[-0.01em] whitespace-nowrap">
+                                                        <span>Masuk</span>
+                                                        <svg class="nav-arrow w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                                                <path d="M3.5 8h9m0 0-3.25-3.25M12.5 8l-3.25 3.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+                                                        </svg>
+                                                </a>
+                                        </div>
                                 @endauth
+
+                                <button type="button" id="mobile-menu-btn"
+                                        aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobile-nav-panel"
+                                        class="nav-icon-btn md:hidden w-9 h-9 rounded-full flex items-center justify-center">
+                                        <span class="material-symbols-outlined text-[22px]" id="mobile-menu-icon">menu</span>
+                                </button>
                         </div>
                 </nav>
+
+                <div id="mobile-nav-panel" class="hidden md:hidden glass-panel absolute top-full left-0 right-0 mt-2.5 rounded-3xl p-3 z-50">
+                        <div class="flex flex-col gap-1">
+                                <a href="{{ route('frontend.home') }}"
+                                        class="px-4 py-3 rounded-2xl font-body-md text-[15px] transition-colors {{ request()->routeIs('frontend.home') ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface hover:bg-primary/10' }}">
+                                        Beranda
+                                </a>
+                                <a href="{{ route('frontend.menu') }}"
+                                        class="px-4 py-3 rounded-2xl font-body-md text-[15px] transition-colors {{ request()->routeIs('frontend.menu') ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface hover:bg-primary/10' }}">
+                                        Menu
+                                </a>
+                                <a href="{{ route('frontend.reservation') }}"
+                                        class="px-4 py-3 rounded-2xl font-body-md text-[15px] transition-colors {{ request()->routeIs('frontend.reservation') ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface hover:bg-primary/10' }}">
+                                        Reservasi
+                                </a>
+                                <a href="{{ route('frontend.status') }}"
+                                        class="px-4 py-3 rounded-2xl font-body-md text-[15px] transition-colors {{ request()->routeIs('frontend.status') ? 'bg-primary text-on-primary font-semibold' : 'text-on-surface hover:bg-primary/10' }}">
+                                        Status
+                                </a>
+                                @auth
+                                        <hr class="border-outline-variant/30 my-1">
+                                        <a href="{{ route('frontend.profile') }}"
+                                                class="px-4 py-3 rounded-2xl font-body-md text-[15px] text-on-surface hover:bg-primary/10 flex items-center gap-2">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                                Edit Profil ({{ auth()->user()->name }})
+                                        </a>
+                                @else
+                                        <hr class="border-outline-variant/30 my-1">
+                                        <a href="{{ route('frontend.register') }}"
+                                                class="px-4 py-3 rounded-2xl font-body-md text-[15px] text-primary font-semibold hover:bg-primary/10">
+                                                Daftar Akun Baru
+                                        </a>
+                                @endauth
+                        </div>
+                </div>
         </header>
+
+        @if (! $hasHeroBanner)
+                <div class="h-[84px]" aria-hidden="true"></div>
+        @endif
 
         @yield('content')
 
@@ -257,19 +700,240 @@
                         }
                 }
 
+                const navbar = document.getElementById('glass-navbar');
+                const locationToggleBtn = document.getElementById('location-toggle-btn');
+                const locationDropdown = document.getElementById('location-dropdown');
                 const userDropdown = document.getElementById('user-dropdown');
-                const userMenuBtn = document.querySelector('#user-menu > div');
+                const userMenuBtn = document.getElementById('user-menu-btn');
+                const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+                const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+                const mobileNavPanel = document.getElementById('mobile-nav-panel');
+
+                function closeAllNavPanels(except = null) {
+                        if (except !== 'location' && locationDropdown) {
+                                locationDropdown.classList.add('hidden');
+                                locationToggleBtn?.setAttribute('aria-expanded', 'false');
+                        }
+                        if (except !== 'user' && userDropdown) {
+                                userDropdown.classList.add('hidden');
+                                userMenuBtn?.setAttribute('aria-expanded', 'false');
+                        }
+                        if (except !== 'mobile' && mobileNavPanel) {
+                                mobileNavPanel.classList.add('hidden');
+                                mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+                                if (mobileMenuIcon) mobileMenuIcon.textContent = 'menu';
+                        }
+                }
+
+                function hasOpenNavPanel() {
+                        return (
+                                (locationDropdown && !locationDropdown.classList.contains('hidden')) ||
+                                (userDropdown && !userDropdown.classList.contains('hidden')) ||
+                                (mobileNavPanel && !mobileNavPanel.classList.contains('hidden'))
+                        );
+                }
+
+                if (locationToggleBtn && locationDropdown) {
+                        locationToggleBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                const willOpen = locationDropdown.classList.contains('hidden');
+                                closeAllNavPanels('location');
+                                locationDropdown.classList.toggle('hidden', !willOpen);
+                                locationToggleBtn.setAttribute('aria-expanded', String(willOpen));
+                        });
+                        locationDropdown.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                        });
+                }
+
                 if (userMenuBtn && userDropdown) {
                         userMenuBtn.addEventListener('click', function(e) {
                                 e.stopPropagation();
-                                userDropdown.classList.toggle('hidden');
+                                const willOpen = userDropdown.classList.contains('hidden');
+                                closeAllNavPanels('user');
+                                userDropdown.classList.toggle('hidden', !willOpen);
+                                userMenuBtn.setAttribute('aria-expanded', String(willOpen));
                         });
                         userDropdown.addEventListener('click', function(e) {
                                 e.stopPropagation();
                         });
-                        document.addEventListener('click', function() {
-                                userDropdown.classList.add('hidden');
+                }
+
+                if (mobileMenuBtn && mobileNavPanel) {
+                        mobileMenuBtn.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                                const willOpen = mobileNavPanel.classList.contains('hidden');
+                                closeAllNavPanels('mobile');
+                                mobileNavPanel.classList.toggle('hidden', !willOpen);
+                                mobileMenuBtn.setAttribute('aria-expanded', String(willOpen));
+                                if (mobileMenuIcon) mobileMenuIcon.textContent = willOpen ? 'close' : 'menu';
                         });
+                        mobileNavPanel.addEventListener('click', function(e) {
+                                e.stopPropagation();
+                        });
+                }
+
+                document.addEventListener('click', function() {
+                        closeAllNavPanels();
+                });
+
+                document.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape') {
+                                closeAllNavPanels();
+                        }
+                });
+
+                if (navbar && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                        navbar.addEventListener('pointermove', function(e) {
+                                const rect = navbar.getBoundingClientRect();
+                                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                                navbar.style.setProperty('--mx', x.toFixed(1) + '%');
+                                navbar.style.setProperty('--my', y.toFixed(1) + '%');
+                        }, { passive: true });
+                }
+
+                const navTrack = document.getElementById('desktop-nav-track');
+                const navHoverPill = document.getElementById('nav-hover-pill');
+                const navActiveBar = document.getElementById('nav-active-bar');
+                if (navTrack && navHoverPill && navActiveBar) {
+                        const navLinks = Array.from(navTrack.querySelectorAll('a.nav-link'));
+                        const activeLink = navTrack.querySelector('a.nav-link[aria-current="page"]');
+                        const NAV_STORAGE_KEY = 'coffith_nav_bar_from';
+
+                        function getBarMetrics(target) {
+                                const trackRect = navTrack.getBoundingClientRect();
+                                const linkRect = target.getBoundingClientRect();
+                                const left = linkRect.left - trackRect.left;
+                                const barInset = 14;
+                                return {
+                                        linkLeft: left,
+                                        linkWidth: linkRect.width,
+                                        barLeft: left + barInset,
+                                        barWidth: Math.max(16, linkRect.width - barInset * 2),
+                                };
+                        }
+
+                        function moveIndicators(target, showPill, instant) {
+                                if (!target) {
+                                        navHoverPill.style.opacity = '0';
+                                        navActiveBar.style.opacity = '0';
+                                        return;
+                                }
+                                const m = getBarMetrics(target);
+
+                                if (showPill) {
+                                        navHoverPill.style.width = m.linkWidth + 'px';
+                                        navHoverPill.style.transform = `translate3d(${m.linkLeft}px, -50%, 0)`;
+                                        navHoverPill.style.opacity = '1';
+                                } else {
+                                        navHoverPill.style.opacity = '0';
+                                }
+
+                                if (instant) navActiveBar.style.transition = 'none';
+                                navActiveBar.style.width = m.barWidth + 'px';
+                                navActiveBar.style.transform = `translate3d(${m.barLeft}px, 0, 0)`;
+                                navActiveBar.style.opacity = '1';
+                                if (instant) {
+                                        navActiveBar.getBoundingClientRect();
+                                        navActiveBar.style.transition = '';
+                                }
+                        }
+
+                        navLinks.forEach(function(link) {
+                                link.addEventListener('mouseenter', function() { moveIndicators(link, true, false); });
+                                link.addEventListener('focus', function() { moveIndicators(link, true, false); });
+                                link.addEventListener('click', function() {
+                                        if (activeLink) {
+                                                const m = getBarMetrics(activeLink);
+                                                sessionStorage.setItem(NAV_STORAGE_KEY, JSON.stringify({
+                                                        barLeft: m.barLeft,
+                                                        barWidth: m.barWidth,
+                                                }));
+                                        }
+                                });
+                        });
+
+                        navTrack.addEventListener('mouseleave', function() {
+                                moveIndicators(activeLink, false, false);
+                        });
+
+                        navTrack.addEventListener('focusout', function(e) {
+                                if (!navTrack.contains(e.relatedTarget)) {
+                                        moveIndicators(activeLink, false, false);
+                                }
+                        });
+
+                        const syncActiveBar = function() { moveIndicators(activeLink, false, true); };
+                        window.addEventListener('resize', syncActiveBar, { passive: true });
+
+                        const prevRaw = sessionStorage.getItem(NAV_STORAGE_KEY);
+                        sessionStorage.removeItem(NAV_STORAGE_KEY);
+                        if (prevRaw && activeLink) {
+                                try {
+                                        const prev = JSON.parse(prevRaw);
+                                        navActiveBar.style.transition = 'none';
+                                        navActiveBar.style.width = prev.barWidth + 'px';
+                                        navActiveBar.style.transform = `translate3d(${prev.barLeft}px, 0, 0)`;
+                                        navActiveBar.style.opacity = '1';
+                                        navActiveBar.getBoundingClientRect();
+                                        navActiveBar.style.transition = '';
+                                        requestAnimationFrame(function() {
+                                                moveIndicators(activeLink, false, false);
+                                        });
+                                } catch (_) {
+                                        syncActiveBar();
+                                }
+                        } else {
+                                if (document.fonts && document.fonts.ready) {
+                                        document.fonts.ready.then(syncActiveBar);
+                                }
+                                syncActiveBar();
+                        }
+                }
+
+                if (navbar) {
+                        const hasHero = navbar.dataset.hasHero === 'true';
+                        const heroSection = hasHero ? document.querySelector('body > section.relative') : null;
+                        let lastScrollY = window.scrollY;
+                        let ticking = false;
+
+                        function updateNavbarOnScroll() {
+                                const currentY = Math.max(0, window.scrollY);
+                                const delta = currentY - lastScrollY;
+
+                                if (hasHero) {
+                                        const threshold = heroSection
+                                                ? heroSection.getBoundingClientRect().bottom <= 84
+                                                : currentY > 360;
+                                        navbar.classList.toggle('on-light', threshold);
+                                }
+
+                                const isFocusedInside = navbar.contains(document.activeElement);
+                                if (currentY <= 96 || hasOpenNavPanel() || isFocusedInside) {
+                                        navbar.dataset.tucked = 'false';
+                                } else if (delta > 6 && currentY > 140) {
+                                        navbar.dataset.tucked = 'true';
+                                } else if (delta < -4) {
+                                        navbar.dataset.tucked = 'false';
+                                }
+
+                                lastScrollY = currentY;
+                                ticking = false;
+                        }
+
+                        window.addEventListener('scroll', function() {
+                                if (!ticking) {
+                                        window.requestAnimationFrame(updateNavbarOnScroll);
+                                        ticking = true;
+                                }
+                        }, { passive: true });
+
+                        navbar.addEventListener('focusin', function() {
+                                navbar.dataset.tucked = 'false';
+                        });
+
+                        updateNavbarOnScroll();
                 }
 
                 const savedLocation = localStorage.getItem('coffith_location') || 'depok';
@@ -279,7 +943,7 @@
                         if (textSpan) {
                                 textSpan.textContent = loc.charAt(0).toUpperCase() + loc.slice(1);
                         }
-                        document.getElementById('location-dropdown').classList.add('hidden');
+                        closeAllNavPanels();
                 
                         var rsvLocation = document.getElementById('location');
                         if (rsvLocation) {
@@ -303,6 +967,49 @@
                         document.querySelectorAll('.fade-in').forEach(el => {
                                 fadeObserver.observe(el);
                         });
+
+                        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        const parallaxSections = Array.from(document.querySelectorAll('[data-parallax-section]'));
+                        if (!prefersReducedMotion && parallaxSections.length > 0) {
+                                let parallaxTicking = false;
+
+                                function updateParallax() {
+                                        const viewportH = window.innerHeight || 1;
+                                        parallaxSections.forEach(function(section) {
+                                                const rect = section.getBoundingClientRect();
+                                                if (rect.bottom < -80 || rect.top > viewportH + 80) return;
+
+                                                const scrolled = -rect.top;
+                                                const bg = section.querySelector('[data-parallax]');
+                                                if (bg) {
+                                                        const speed = parseFloat(bg.dataset.parallax) || 0.35;
+                                                        const baseScale = parseFloat(bg.dataset.parallaxScale) || 1.18;
+                                                        const y = Math.max(-140, Math.min(220, scrolled * speed));
+                                                        bg.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${baseScale})`;
+                                                }
+
+                                                const content = section.querySelector('[data-parallax-content]');
+                                                if (content) {
+                                                        const contentSpeed = parseFloat(content.dataset.parallaxContent) || 0.16;
+                                                        const cy = Math.max(-80, Math.min(120, scrolled * contentSpeed));
+                                                        const fadeProgress = Math.max(0, Math.min(1, scrolled / (rect.height * 0.85)));
+                                                        content.style.transform = `translate3d(0, ${cy.toFixed(2)}px, 0)`;
+                                                        content.style.opacity = String((1 - fadeProgress * 0.45).toFixed(3));
+                                                }
+                                        });
+                                        parallaxTicking = false;
+                                }
+
+                                window.addEventListener('scroll', function() {
+                                        if (!parallaxTicking) {
+                                                window.requestAnimationFrame(updateParallax);
+                                                parallaxTicking = true;
+                                        }
+                                }, { passive: true });
+
+                                window.addEventListener('resize', updateParallax, { passive: true });
+                                updateParallax();
+                        }
                 });
         </script>
 </body>

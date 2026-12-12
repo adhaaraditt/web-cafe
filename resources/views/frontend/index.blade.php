@@ -3,15 +3,17 @@
 @section('title', 'coffith Coffee &amp; Kitchen')
 
 @section('content')
-    <!-- Hero Section -->
-    <section class="relative h-[580px] flex items-center overflow-hidden">
-        <div class="absolute inset-0 z-0">
-            <img class="w-full h-full object-cover"
+    <section class="relative min-h-[100svh] flex items-center overflow-hidden pt-20" data-parallax-section>
+        <div class="absolute inset-0 z-0 overflow-hidden">
+            <img class="w-full h-full object-cover object-[center_60%] will-change-transform"
+                data-parallax="0.38"
+                data-parallax-scale="1.18"
                 alt="Eksterior coffith Coffee & Kitchen"
                 src="{{ asset('images/coffith-exterior.jpg') }}" />
             <div class="absolute inset-0 bg-black/40"></div>
         </div>
-        <div class="relative z-10 w-full px-container-margin-mobile md:px-container-margin-desktop max-w-[1280px] mx-auto text-on-primary">
+        <div class="relative z-10 w-full px-container-margin-mobile md:px-container-margin-desktop max-w-[1280px] mx-auto text-on-primary will-change-transform"
+            data-parallax-content="0.18">
             <div class="max-w-xl">
                 <span class="font-label-sm text-label-sm uppercase tracking-[0.2em] mb-4 block">Selamat Datang di
                     coffith</span>

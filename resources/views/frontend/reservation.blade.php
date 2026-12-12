@@ -8,12 +8,16 @@
         background-color: rgba(207, 187, 153, 0.1);
     }
 </style>
-<!-- Hero Section -->
-<section class="relative h-[409px] md:h-[512px] flex items-center justify-center overflow-hidden">
-    <div class="absolute inset-0 z-0">
-        <img class="w-full h-full object-cover brightness-50" src="{{ asset('images/coffith-bar.jpg') }}" alt="Bar coffith Coffee & Kitchen" />
+<section class="relative h-[460px] md:h-[560px] flex items-center justify-center overflow-hidden pt-16" data-parallax-section>
+    <div class="absolute inset-0 z-0 overflow-hidden">
+        <img class="w-full h-full object-cover brightness-50 will-change-transform"
+            data-parallax="0.35"
+            data-parallax-scale="1.18"
+            src="{{ asset('images/coffith-bar.jpg') }}"
+            alt="Bar coffith Coffee & Kitchen" />
     </div>
-    <div class="relative z-10 text-center px-container-margin-mobile">
+    <div class="relative z-10 text-center px-container-margin-mobile will-change-transform"
+        data-parallax-content="0.16">
         <h1 class="font-display-lg text-display-lg text-white mb-4">Reservasi Meja</h1>
         <p class="font-body-lg text-body-lg text-surface-container-low max-w-2xl mx-auto">
             Pesan Sekarang dan Nikmati Kelezatannya!

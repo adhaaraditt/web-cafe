@@ -11,8 +11,6 @@
         rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
         rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet" />
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -114,30 +112,264 @@
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
         }
+
+        @view-transition {
+            navigation: auto;
+        }
+
+        .auth-glass-nav {
+            view-transition-name: coffith-auth-navbar;
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            width: min(920px, calc(100% - 28px));
+            height: 58px;
+            border-radius: 9999px;
+            -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.03);
+            backdrop-filter: blur(20px) saturate(180%) brightness(1.03);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 248, 243, 0.66) 55%, rgba(250, 236, 216, 0.54) 100%);
+            box-shadow:
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+                inset 0 -1px 0 0 rgba(32, 42, 16, 0.05),
+                inset 0 0 18px 0 rgba(255, 255, 255, 0.35),
+                0 0 0 1px rgba(32, 42, 16, 0.09),
+                0 14px 36px -14px rgba(32, 42, 16, 0.20);
+        }
+
+        .auth-nav-track {
+            position: relative;
+        }
+
+        .auth-nav-pill {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            height: 34px;
+            border-radius: 9999px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translate3d(0, -50%, 0);
+            background: rgba(32, 42, 16, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 0 0 1px rgba(32, 42, 16, 0.08);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+            z-index: 0;
+        }
+
+        .auth-nav-bar {
+            position: absolute;
+            bottom: 2px;
+            left: 0;
+            height: 2px;
+            border-radius: 9999px;
+            pointer-events: none;
+            opacity: 0;
+            background: #202a10;
+            transform: translate3d(0, 0, 0);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+            z-index: 1;
+        }
+
+        .auth-nav-link {
+            position: relative;
+            z-index: 1;
+            color: rgba(33, 27, 15, 0.72);
+            font-weight: 500;
+            padding: 7px 14px;
+            border-radius: 9999px;
+            transition: color 0.18s ease;
+        }
+
+        .auth-nav-link:hover {
+            color: #202a10;
+        }
+
+        .auth-switch {
+            position: relative;
+            background: rgba(32, 42, 16, 0.06);
+            box-shadow: inset 0 1px 2px rgba(32, 42, 16, 0.08), 0 0 0 1px rgba(32, 42, 16, 0.08);
+        }
+
+        .auth-switch-thumb {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 0;
+            border-radius: 9999px;
+            pointer-events: none;
+            background: linear-gradient(180deg, #2b3816 0%, #202a10 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px -4px rgba(32, 42, 16, 0.45);
+            transform: translate3d(0, 0, 0);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 0;
+        }
+
+        .auth-switch-item {
+            position: relative;
+            z-index: 1;
+            color: #202a10;
+            transition: color 0.22s ease;
+        }
+
+        .auth-switch-item.is-selected {
+            color: #fff8f3;
+        }
+
+        .auth-glass-nav a:focus-visible {
+            outline: 2px solid #576343;
+            outline-offset: 2px;
+        }
+
+        .auth-field-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-left: 14px;
+            padding-right: 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(32, 42, 16, 0.14);
+            box-shadow: inset 0 1px 2px rgba(32, 42, 16, 0.03), 0 1px 2px rgba(32, 42, 16, 0.03);
+            transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+        }
+
+        .auth-field-wrap:hover {
+            border-color: rgba(32, 42, 16, 0.28);
+            background: #ffffff;
+        }
+
+        .auth-field-wrap:focus-within {
+            border-color: #202a10;
+            background: #ffffff;
+            box-shadow: 0 0 0 3.5px rgba(87, 99, 67, 0.16), 0 2px 8px -2px rgba(32, 42, 16, 0.08);
+        }
+
+        .auth-field-icon {
+            flex-shrink: 0;
+            font-size: 20px;
+            color: #76786e;
+            pointer-events: none;
+            transition: color 0.14s ease;
+        }
+
+        .auth-field-wrap:focus-within .auth-field-icon {
+            color: #202a10;
+        }
+
+        .auth-input {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            height: 48px;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: #211b0f;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.4;
+            outline: none;
+        }
+
+        .auth-input::placeholder {
+            color: rgba(69, 72, 63, 0.5);
+            font-weight: 400;
+        }
+
+        .auth-input.has-toggle {
+            padding-right: 4px !important;
+        }
+
+        .auth-toggle-btn {
+            flex-shrink: 0;
+            margin-right: -6px;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #76786e;
+            transition: color 0.14s ease, background-color 0.14s ease;
+        }
+
+        .auth-toggle-btn:hover {
+            color: #202a10;
+            background: rgba(32, 42, 16, 0.06);
+        }
+
+        .auth-submit-btn {
+            background: linear-gradient(180deg, #2b3816 0%, #202a10 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 20px -8px rgba(32, 42, 16, 0.48);
+            transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, filter 0.15s ease;
+        }
+
+        .auth-submit-btn:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px -8px rgba(32, 42, 16, 0.55);
+        }
+
+        .auth-submit-btn:active {
+            transform: translateY(0) scale(0.985);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-nav-pill,
+            .auth-nav-bar,
+            .auth-switch-thumb {
+                transition: none !important;
+            }
+        }
+
+        @media (max-width: 767px) {
+            @view-transition {
+            navigation: auto;
+        }
+
+        .auth-glass-nav {
+            view-transition-name: coffith-auth-navbar;
+                top: 12px;
+                width: calc(100% - 24px);
+                height: 54px;
+            }
+        }
     </style>
 </head>
 
 <body class="min-h-screen flex flex-col">
-    <header class="w-full top-0 sticky bg-surface z-50">
-        <div class="flex justify-between items-center px-gutter py-4 max-w-[1280px] mx-auto">
-            <a href="{{ route('frontend.home') }}" class="flex flex-col items-start leading-tight">
-                <span
-                    class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">cOffith</span>
-                <span class="font-label-sm text-label-sm text-secondary dark:text-on-surface-variant -mt-1">Coffee
-                    &amp; Kitchen</span>
+    <header class="auth-glass-nav">
+        <div class="flex justify-between items-center w-full h-full pl-5 pr-2 md:pl-6 md:pr-2 gap-3">
+            <a href="{{ route('frontend.home') }}" class="flex flex-col items-start leading-none rounded-lg py-0.5">
+                <span class="font-headline-md text-[20px] md:text-[22px] font-bold tracking-[-0.02em] text-primary">cOffith</span>
+                <span class="font-label-sm text-[10px] md:text-[11px] font-semibold tracking-wide text-secondary mt-0.5">Coffee &amp; Kitchen</span>
             </a>
-            <nav class="hidden md:flex items-center gap-8">
-                <a class="text-on-surface-variant font-label-md text-label-md hover:opacity-80 transition-opacity"
-                    href="{{ route('frontend.home') }}">Beranda</a>
-                <a class="text-on-surface-variant font-label-md text-label-md hover:opacity-80 transition-opacity"
-                    href="{{ route('frontend.menu') }}">Menu</a>
-                <a class="text-on-surface-variant font-label-md text-label-md hover:opacity-80 transition-opacity"
-                    href="{{ route('frontend.reservation') }}">Reservasi</a>
-                <a class="text-primary font-label-md text-label-md hover:opacity-80 transition-opacity"
-                    href="{{ route('login') }}">Masuk</a>
+
+            <nav class="auth-nav-track hidden md:flex items-center gap-1" id="auth-nav-track" aria-label="Navigasi utama">
+                <span class="auth-nav-pill" id="auth-nav-pill" aria-hidden="true"></span>
+                <span class="auth-nav-bar" id="auth-nav-bar" aria-hidden="true"></span>
+                <a class="auth-nav-link font-body-md text-[15px]" href="{{ route('frontend.home') }}">Beranda</a>
+                <a class="auth-nav-link font-body-md text-[15px]" href="{{ route('frontend.menu') }}">Menu</a>
+                <a class="auth-nav-link font-body-md text-[15px]" href="{{ route('frontend.reservation') }}">Reservasi</a>
             </nav>
+
+            <div class="auth-switch inline-flex items-center p-1 rounded-full gap-0.5" id="auth-switch">
+                <span class="auth-switch-thumb" id="auth-switch-thumb" aria-hidden="true"></span>
+                <a href="{{ route('login') }}"
+                    class="auth-switch-item h-8 md:h-9 px-3.5 md:px-4 inline-flex items-center justify-center rounded-full font-label-md text-[13px] md:text-[13.5px] font-semibold whitespace-nowrap">
+                    Masuk
+                </a>
+                <a href="{{ route('frontend.register') }}" aria-current="page"
+                    class="auth-switch-item is-selected h-8 md:h-9 px-3.5 md:px-4 inline-flex items-center justify-center rounded-full font-label-md text-[13px] md:text-[13.5px] font-semibold whitespace-nowrap">
+                    Daftar
+                </a>
+            </div>
         </div>
     </header>
+    <div class="h-[80px]" aria-hidden="true"></div>
     <main class="flex-grow flex items-center justify-center py-section-gap px-gutter">
         <div
             class="w-full max-w-[1120px] grid grid-cols-1 md:grid-cols-2 bg-surface-container-low rounded-xl overflow-hidden shadow-[0_20px_40px_rgba(53,64,36,0.04)] border border-secondary/10">
@@ -162,68 +394,65 @@
                         {{ session('info') }}
                     </div>
                 @endif
-                <form class="space-y-5" action="{{ route('frontend.register.submit') }}" method="post">
+                <form class="space-y-4" action="{{ route('frontend.register.submit') }}" method="post">
                     @csrf
-                    <div class="space-y-2">
-                        <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest"
-                            for="name">Nama Lengkap</label>
-                        <div class="relative">
-                            <span
-                                class="material-symbols-outlined absolute left-0 top-1/2 -translate-y-1/2 text-outline-variant">person</span>
-                            <input
-                                class="w-full pl-8 pr-4 py-3 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 transition-colors font-body-md text-body-md outline-none"
-                                id="name" name="name" placeholder="Masukkan nama lengkap Anda" type="text" value="{{ old('name') }}" required />
+                    <div class="space-y-1.5">
+                        <label class="block text-[13.5px] font-semibold text-on-surface-variant"
+                            for="name">Nama lengkap</label>
+                        <div class="auth-field-wrap">
+                            <span class="material-symbols-outlined auth-field-icon">person</span>
+                            <input class="auth-input" id="name" name="name" placeholder="Masukkan nama lengkap Anda"
+                                type="text" autocomplete="name" value="{{ old('name') }}" required />
                         </div>
                         @error('name')
                             <p class="font-label-sm text-label-sm text-error">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="space-y-2">
-                        <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest"
+                    <div class="space-y-1.5">
+                        <label class="block text-[13.5px] font-semibold text-on-surface-variant"
                             for="email">Email</label>
-                        <div class="relative">
-                            <span
-                                class="material-symbols-outlined absolute left-0 top-1/2 -translate-y-1/2 text-outline-variant">mail</span>
-                            <input
-                                class="w-full pl-8 pr-4 py-3 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 transition-colors font-body-md text-body-md outline-none"
-                                id="email" name="email" placeholder="contoh@email.com" type="email" value="{{ old('email') }}" required />
+                        <div class="auth-field-wrap">
+                            <span class="material-symbols-outlined auth-field-icon">mail</span>
+                            <input class="auth-input" id="email" name="email" placeholder="contoh@email.com"
+                                type="email" autocomplete="email" value="{{ old('email') }}" required />
                         </div>
                         @error('email')
                             <p class="font-label-sm text-label-sm text-error">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="space-y-2">
-                        <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest"
-                            for="phone">Nomor Telepon</label>
-                        <div class="relative">
-                            <span
-                                class="material-symbols-outlined absolute left-0 top-1/2 -translate-y-1/2 text-outline-variant">call</span>
-                            <input
-                                class="w-full pl-8 pr-4 py-3 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 transition-colors font-body-md text-body-md outline-none"
-                                id="phone" name="phone" placeholder="0812 3456 7890" type="tel" value="{{ old('phone') }}" />
+                    <div class="space-y-1.5">
+                        <label class="block text-[13.5px] font-semibold text-on-surface-variant"
+                            for="phone">Nomor telepon</label>
+                        <div class="auth-field-wrap">
+                            <span class="material-symbols-outlined auth-field-icon">call</span>
+                            <input class="auth-input" id="phone" name="phone" placeholder="0812 3456 7890"
+                                type="tel" autocomplete="tel" value="{{ old('phone') }}" />
                         </div>
                         @error('phone')
                             <p class="font-label-sm text-label-sm text-error">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div class="space-y-2">
-                        <label class="font-label-sm text-label-sm text-secondary uppercase tracking-widest"
-                            for="password">Kata Sandi</label>
-                        <div class="relative">
-                            <span
-                                class="material-symbols-outlined absolute left-0 top-1/2 -translate-y-1/2 text-outline-variant">lock</span>
-                            <input
-                                class="w-full pl-8 pr-4 py-3 bg-transparent border-b border-outline-variant focus:border-primary focus:ring-0 transition-colors font-body-md text-body-md outline-none"
-                                id="password" name="password" placeholder="Minimal 8 karakter" type="password" required />
+                    <div class="space-y-1.5">
+                        <label class="block text-[13.5px] font-semibold text-on-surface-variant"
+                            for="password">Kata sandi</label>
+                        <div class="auth-field-wrap">
+                            <span class="material-symbols-outlined auth-field-icon">lock</span>
+                            <input class="auth-input has-toggle" id="password" name="password"
+                                placeholder="Minimal 8 karakter" type="password" autocomplete="new-password" required />
+                            <button type="button" class="auth-toggle-btn" data-toggle-password="password"
+                                aria-label="Tampilkan kata sandi">
+                                <span class="material-symbols-outlined text-[19px]">visibility</span>
+                            </button>
                         </div>
                         @error('password')
                             <p class="font-label-sm text-label-sm text-error">{{ $message }}</p>
                         @enderror
                     </div>
                     <button
-                        class="w-full py-4 bg-primary text-white font-label-md text-label-md rounded-lg hover:opacity-90 active:scale-[0.98] transition-all flex justify-center items-center gap-2"
+                        class="auth-submit-btn w-full h-12 text-white font-label-md text-[15px] font-semibold rounded-xl flex justify-center items-center gap-2 mt-2"
                         type="submit">
                         Daftar
+                        <span class="material-symbols-outlined text-[19px]">arrow_forward</span>
                     </button>
                 </form>
                 <div class="mt-10 pt-6 border-t border-secondary/10 flex flex-col items-center gap-3">
@@ -263,6 +492,120 @@
             </div>
         </div>
     </footer>
+    <script>
+        (function () {
+            const track = document.getElementById('auth-nav-track');
+            const pill = document.getElementById('auth-nav-pill');
+            const bar = document.getElementById('auth-nav-bar');
+            if (track && pill && bar) {
+                const links = Array.from(track.querySelectorAll('a.auth-nav-link'));
+                function moveNav(target) {
+                    if (!target) {
+                        pill.style.opacity = '0';
+                        bar.style.opacity = '0';
+                        return;
+                    }
+                    const tRect = track.getBoundingClientRect();
+                    const lRect = target.getBoundingClientRect();
+                    const left = lRect.left - tRect.left;
+                    pill.style.width = lRect.width + 'px';
+                    pill.style.transform = `translate3d(${left}px, -50%, 0)`;
+                    pill.style.opacity = '1';
+
+                    const inset = 14;
+                    bar.style.width = Math.max(16, lRect.width - inset * 2) + 'px';
+                    bar.style.transform = `translate3d(${left + inset}px, 0, 0)`;
+                    bar.style.opacity = '1';
+                }
+                links.forEach(function (link) {
+                    link.addEventListener('mouseenter', function () { moveNav(link); });
+                    link.addEventListener('focus', function () { moveNav(link); });
+                });
+                track.addEventListener('mouseleave', function () { moveNav(null); });
+                track.addEventListener('focusout', function (e) {
+                    if (!track.contains(e.relatedTarget)) moveNav(null);
+                });
+            }
+
+            const switcher = document.getElementById('auth-switch');
+            const thumb = document.getElementById('auth-switch-thumb');
+            if (switcher && thumb) {
+                const items = Array.from(switcher.querySelectorAll('a.auth-switch-item'));
+                const activeItem = switcher.querySelector('a.auth-switch-item[aria-current="page"]') || items[0];
+                const AUTH_STORAGE_KEY = 'coffith_auth_thumb_from';
+
+                function getThumbMetrics(target) {
+                    const sRect = switcher.getBoundingClientRect();
+                    const iRect = target.getBoundingClientRect();
+                    return { left: iRect.left - sRect.left, width: iRect.width };
+                }
+
+                function moveThumb(target, instant) {
+                    if (!target) return;
+                    const m = getThumbMetrics(target);
+                    if (instant) thumb.style.transition = 'none';
+                    thumb.style.width = m.width + 'px';
+                    thumb.style.transform = `translate3d(${m.left}px, 0, 0)`;
+                    items.forEach(function (el) { el.classList.toggle('is-selected', el === target); });
+                    if (instant) {
+                        thumb.getBoundingClientRect();
+                        thumb.style.transition = '';
+                    }
+                }
+
+                items.forEach(function (item) {
+                    item.addEventListener('mouseenter', function () { moveThumb(item, false); });
+                    item.addEventListener('focus', function () { moveThumb(item, false); });
+                    item.addEventListener('click', function () {
+                        if (activeItem) {
+                            sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(getThumbMetrics(activeItem)));
+                        }
+                    });
+                });
+                switcher.addEventListener('mouseleave', function () { moveThumb(activeItem, false); });
+                switcher.addEventListener('focusout', function (e) {
+                    if (!switcher.contains(e.relatedTarget)) moveThumb(activeItem, false);
+                });
+
+                const syncThumb = function () { moveThumb(activeItem, true); };
+                window.addEventListener('resize', syncThumb, { passive: true });
+
+                const prevRaw = sessionStorage.getItem(AUTH_STORAGE_KEY);
+                sessionStorage.removeItem(AUTH_STORAGE_KEY);
+                if (prevRaw && activeItem) {
+                    try {
+                        const prev = JSON.parse(prevRaw);
+                        thumb.style.transition = 'none';
+                        thumb.style.width = prev.width + 'px';
+                        thumb.style.transform = `translate3d(${prev.left}px, 0, 0)`;
+                        thumb.getBoundingClientRect();
+                        thumb.style.transition = '';
+                        requestAnimationFrame(function () {
+                            moveThumb(activeItem, false);
+                        });
+                    } catch (_) {
+                        syncThumb();
+                    }
+                } else {
+                    if (document.fonts && document.fonts.ready) {
+                        document.fonts.ready.then(syncThumb);
+                    }
+                    syncThumb();
+                }
+            }
+            document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const input = document.getElementById(btn.dataset.togglePassword);
+                    if (!input) return;
+                    const showing = input.type === 'text';
+                    input.type = showing ? 'password' : 'text';
+                    const icon = btn.querySelector('.material-symbols-outlined');
+                    if (icon) icon.textContent = showing ? 'visibility' : 'visibility_off';
+                    btn.setAttribute('aria-label', showing ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi');
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>
